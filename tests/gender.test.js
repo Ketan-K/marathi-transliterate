@@ -4,6 +4,7 @@ import {
   GENDERS,
   GENDER_KEYS,
   PRONOUNS,
+  OPPOSITE_GENDER_PAIRS,
   getGender,
   getPronoun,
   formatWithPronoun,
@@ -156,4 +157,39 @@ test("Allows extending the gender dictionary at runtime", () => {
   });
   assert.equal(getGender("अनोखीवस्तू").gender, GENDERS.STREELINGA);
   assert.equal(getPronoun("अनोखीवस्तू"), "ती");
+});
+
+test("Opposite gender pairs are symmetric and multi-word Latin input transliterates cleanly", () => {
+  assert.equal(getOppositeGender("व्यापारी"), "व्यापारीण");
+  assert.equal(getOppositeGender("व्यापारीण"), "व्यापारी");
+  assert.equal(getOppositeGender("वकील"), "वकीलीण");
+  assert.equal(getOppositeGender("वकीलीण"), "वकील");
+
+  const multi = getGender("toor dal");
+  assert.equal(multi.devanagari, "तूर डाळ");
+});
+
+test("Every opposite gender pair has a valid inverse and empty inputs fail gracefully", () => {
+  // Known many-to-one Marathi kinship mapping: आत्या -> मामा (while मामा <-> मामी)
+  const allowedAsymmetric = new Set(["आत्या"]);
+  for (const [word, opposite] of Object.entries(OPPOSITE_GENDER_PAIRS)) {
+    assert.ok(
+      Object.hasOwn(OPPOSITE_GENDER_PAIRS, opposite),
+      `Missing inverse entry for "${word}" -> "${opposite}"`
+    );
+    if (!allowedAsymmetric.has(word)) {
+      assert.equal(
+        OPPOSITE_GENDER_PAIRS[opposite],
+        word,
+        `Expected symmetric pair for "${word}" <-> "${opposite}"`
+      );
+    }
+  }
+  assert.equal(getGender("").confidence, "default");
+  assert.equal(getGender("").formatted, "");
+  assert.equal(getGender("   ").confidence, "default");
+  assert.equal(getGender("   ").formatted, "");
+  assert.equal(getOppositeGender("साखर"), null);
+  assert.equal(changeGender("साखर"), "साखर");
+  assert.equal(changeGender("मुलगा"), "मुलगी");
 });

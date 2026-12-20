@@ -4,7 +4,8 @@
  * across Romanized English, Devanagari, and phonetic variations.
  */
 
-import { transliterate, getSuggestions, MARATHI_DICTIONARY } from "./index.js";
+import { transliterate, getSuggestions } from "./core.js";
+import { MARATHI_DICTIONARY } from "./dictionary.js";
 
 // LRU Cache for search variants
 const CACHE_MAX_SIZE = 200;
@@ -169,8 +170,13 @@ export function matchMarathi(target, query, options = {}) {
     let suggestions = getSuggestions(rawToken, { maxSuggestions: 10 });
     if (!prefix) {
       suggestions = suggestions.filter((cand) => {
-        for (const [key, val] of Object.entries(MARATHI_DICTIONARY)) {
-          if (val === cand && key.startsWith(rawToken) && key !== rawToken) {
+        for (const key in MARATHI_DICTIONARY) {
+          if (
+            Object.hasOwn(MARATHI_DICTIONARY, key) &&
+            MARATHI_DICTIONARY[key] === cand &&
+            key.startsWith(rawToken) &&
+            key !== rawToken
+          ) {
             return false;
           }
         }
@@ -191,18 +197,23 @@ export function matchMarathi(target, query, options = {}) {
       }
     }
 
-    // 4. Normalized phonetic match
-    if (normTarget === normToken || normTarget === normPrimary) return true;
-    if (normTarget.includes(normToken) || normTarget.includes(normPrimary)) return true;
-    if (prefix) {
-      if (normTarget.startsWith(normToken) || normTarget.startsWith(normPrimary)) return true;
-      if (normTargetWords.some((ntw) => ntw.startsWith(normToken) || ntw.startsWith(normPrimary))) {
+    // 4. Normalized phonetic match (guard against empty normalized strings e.g. bare anusvara)
+    if (normToken) {
+      if (normTarget === normToken || normTarget.includes(normToken)) return true;
+      if (prefix && (normTarget.startsWith(normToken) || normTargetWords.some((ntw) => ntw.startsWith(normToken)))) {
+        return true;
+      }
+    }
+    if (normPrimary) {
+      if (normTarget === normPrimary || normTarget.includes(normPrimary)) return true;
+      if (prefix && (normTarget.startsWith(normPrimary) || normTargetWords.some((ntw) => ntw.startsWith(normPrimary)))) {
         return true;
       }
     }
 
     for (const cand of suggestions) {
       const normCand = normalizePhonetics(cand);
+      if (!normCand) continue;
       if (normTarget === normCand || normTarget.includes(normCand) || normCand.includes(normTarget)) {
         return true;
       }
@@ -286,18 +297,16 @@ export function scoreMarathiMatch(target, query) {
       return 200;
     }
 
-    // 100: Phonetic normalized match
-    if (normT === normQ || normT === normTop) {
+    // 100: Phonetic normalized match (guard against empty normalized strings)
+    if (normQ && (normT === normQ || normT.startsWith(normQ) || normT.includes(normQ))) {
       return 100;
     }
-    if (normT.startsWith(normQ) || normT.startsWith(normTop)) {
-      return 100;
-    }
-    if (normT.includes(normQ) || normT.includes(normTop)) {
+    if (normTop && (normT === normTop || normT.startsWith(normTop) || normT.includes(normTop))) {
       return 100;
     }
     for (const s of suggestions) {
       const normS = normalizePhonetics(s);
+      if (!normS) continue;
       if (normT.includes(normS) || normS.includes(normT)) {
         return 100;
       }

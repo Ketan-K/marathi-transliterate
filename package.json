@@ -21,6 +21,7 @@
     "check:dict": "node scripts/check-dict.js",
     "prepare": "git config core.hooksPath .githooks || true",
     "test": "node --test tests/*.test.js",
+    "test:e2e": "node tests/e2e/demo.e2e.mjs",
     "prepublishOnly": "npm run check:dict && npm run test && npm run build"
   },
   "keywords": [

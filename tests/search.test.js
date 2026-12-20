@@ -214,3 +214,27 @@ test("searchMarathi filters and sorts products by relevance", () => {
   const limitedResults = searchMarathi(inventory, "kaju", { keys: ["name"], limit: 2 });
   assert.equal(limitedResults.length, 2);
 });
+
+test("Bare anusvara does not match everything and prefix: false works accurately", () => {
+  assert.equal(matchMarathi("काजू", "ं"), false);
+  assert.equal(scoreMarathiMatch("काजू", "ं"), 0);
+  assert.equal(matchMarathi("काजू", "kaj", { prefix: false }), false);
+  assert.equal(matchMarathi("काजू", "kaju", { prefix: false }), true);
+});
+
+test("searchMarathi handles null, empty, mixed types, and objects without keys gracefully", () => {
+  assert.deepEqual(searchMarathi(null, "kaju"), []);
+  assert.deepEqual(searchMarathi([], "kaju"), []);
+  assert.deepEqual(searchMarathi(["काजू"], ""), []);
+  assert.deepEqual(searchMarathi(["काजू"], "   "), []);
+  assert.deepEqual(searchMarathi(["काजू", null, 123, { title: "काजू तुकडा" }], "kaju"), [
+    "काजू",
+    { title: "काजू तुकडा" }
+  ]);
+  assert.equal(matchMarathi(null, "kaju"), false);
+  assert.equal(matchMarathi("काजू", null), false);
+  assert.equal(scoreMarathiMatch(null, "kaju"), 0);
+  assert.equal(scoreMarathiMatch("काजू", ""), 0);
+  assert.equal(normalizePhonetics(null), "");
+  assert.deepEqual(expandSearchVariants(""), []);
+});

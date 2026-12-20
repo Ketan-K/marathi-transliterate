@@ -1,4 +1,4 @@
-import { transliterateWord, getSuggestions } from './index.js';
+import { transliterateWord, getSuggestions } from './core.js';
 
 export function attachDevanagari(target, options = {}) {
   const el = typeof target === 'string' ? document.querySelector(target) : target;
@@ -23,6 +23,8 @@ export function attachDevanagari(target, options = {}) {
   let candidates = [];
   let selectedIndex = 0;
   let popupEl = null;
+  let blurTimer = null;
+  let isApplying = false;
 
   function createPopup() {
     if (typeof document === 'undefined') return;
@@ -63,12 +65,14 @@ export function attachDevanagari(target, options = {}) {
       top = rect.top - popupHeight - 4;
     }
     popupEl.style.top = Math.max(8, top) + 'px';
-    popupEl.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 320)) + 'px';
+    const maxLeft = Math.max(8, window.innerWidth - 176);
+    popupEl.style.left = Math.max(8, Math.min(rect.left, maxLeft)) + 'px';
   }
 
   function hidePopup() {
     if (!popupEl) return;
     popupEl.style.display = 'none';
+    popupEl.replaceChildren();
     candidates = [];
     selectedIndex = 0;
     activeWord = '';
@@ -80,7 +84,7 @@ export function attachDevanagari(target, options = {}) {
       hidePopup();
       return;
     }
-    popupEl.innerHTML = '';
+    popupEl.replaceChildren();
     candidates.forEach((cand, idx) => {
       const item = document.createElement('div');
       item.className = 'devanagari-suggestion-item';
@@ -125,39 +129,62 @@ export function attachDevanagari(target, options = {}) {
     positionPopup();
   }
 
-  function setNativeValue(input, newValue) {
+  function setNativeValue(input, newValue, cursorPos) {
     const isInput = input instanceof HTMLInputElement;
     const proto = isInput ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
     const desc = Object.getOwnPropertyDescriptor(proto, 'value');
-    if (desc && desc.set) {
-      desc.set.call(input, newValue);
-    } else {
-      input.value = newValue;
+    isApplying = true;
+    try {
+      if (desc && desc.set) {
+        desc.set.call(input, newValue);
+      } else {
+        input.value = newValue;
+      }
+      if (
+        typeof cursorPos === 'number' &&
+        document.activeElement === input &&
+        typeof input.setSelectionRange === 'function'
+      ) {
+        input.setSelectionRange(cursorPos, cursorPos);
+      }
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    } finally {
+      isApplying = false;
     }
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   function selectCandidate(index, delimiter = ' ') {
     if (index < 0 || index >= candidates.length) return;
     const chosen = candidates[index];
+    const word = activeWord;
+    const start = activeWordStart;
     const currentValue = el.value;
-    const before = currentValue.slice(0, activeWordStart);
-    const after = currentValue.slice(el.selectionStart);
-    const newValue = before + chosen + delimiter + after;
-    setNativeValue(el, newValue);
-    const newCursor = activeWordStart + chosen.length + delimiter.length;
-    setTimeout(() => { el.setSelectionRange(newCursor, newCursor); }, 0);
+    const end = typeof el.selectionStart === 'number' ? el.selectionStart : currentValue.length;
+    if (start < 0 || start > end) {
+      hidePopup();
+      return;
+    }
+
+    const before = currentValue.slice(0, start);
+    const after = currentValue.slice(end);
+    // Avoid doubling a space when the caret is already followed by one
+    const insertedDelimiter = delimiter === ' ' && after.startsWith(' ') ? '' : delimiter;
+    const newValue = before + chosen + insertedDelimiter + after;
+    const newCursor = start + chosen.length + delimiter.length;
+
+    hidePopup();
+    setNativeValue(el, newValue, newCursor);
+
     lastConversion = {
-      original: activeWord,
+      original: word,
       converted: chosen,
-      startPos: activeWordStart,
-      endPos: activeWordStart + chosen.length
+      startPos: start,
+      endPos: start + chosen.length
     };
     if (onTransliterate) {
-      onTransliterate({ original: activeWord, transliterated: chosen });
+      onTransliterate({ original: word, transliterated: chosen });
     }
-    hidePopup();
   }
 
   function setEnabled(val) {
@@ -171,8 +198,9 @@ export function attachDevanagari(target, options = {}) {
   function toggle() { setEnabled(!enabled); return enabled; }
 
   function handleInput() {
-    if (!enabled || !showSuggestions) return;
+    if (isApplying || !enabled || !showSuggestions) return;
     const cursorPos = el.selectionStart;
+    if (typeof cursorPos !== 'number') return;
     const textBeforeCursor = el.value.slice(0, cursorPos);
     const match = textBeforeCursor.match(/([a-zA-Z]+)$/);
     if (match) {
@@ -187,6 +215,7 @@ export function attachDevanagari(target, options = {}) {
   }
 
   function handleKeyDown(e) {
+    if (e.isComposing) return;
     const isCmdOrCtrl = e.metaKey || e.ctrlKey;
     if (enableShortcut && isCmdOrCtrl && e.key.toLowerCase() === 'm') {
       e.preventDefault();
@@ -235,15 +264,15 @@ export function attachDevanagari(target, options = {}) {
     if (e.key === 'Backspace' && lastConversion) {
       if (cursorPos === lastConversion.endPos || cursorPos === lastConversion.endPos + 1) {
         e.preventDefault();
-        const currentValue = el.value;
-        const before = currentValue.slice(0, lastConversion.startPos);
-        const after = currentValue.slice(cursorPos);
-        const restored = before + lastConversion.original + after;
-        setNativeValue(el, restored);
-        const newCursor = lastConversion.startPos + lastConversion.original.length;
-        setTimeout(() => { el.setSelectionRange(newCursor, newCursor); }, 0);
+        const conv = lastConversion;
         lastConversion = null;
+        const currentValue = el.value;
+        const before = currentValue.slice(0, conv.startPos);
+        const after = currentValue.slice(cursorPos);
+        const restored = before + conv.original + after;
+        const newCursor = conv.startPos + conv.original.length;
         hidePopup();
+        setNativeValue(el, restored, newCursor);
         return;
       }
     }
@@ -253,7 +282,8 @@ export function attachDevanagari(target, options = {}) {
   }
 
   function handleBlur() {
-    setTimeout(() => { hidePopup(); }, 200);
+    clearTimeout(blurTimer);
+    blurTimer = setTimeout(() => { hidePopup(); }, 200);
   }
 
   el.addEventListener('keydown', handleKeyDown);
@@ -261,6 +291,7 @@ export function attachDevanagari(target, options = {}) {
   el.addEventListener('blur', handleBlur);
 
   function detach() {
+    clearTimeout(blurTimer);
     el.removeEventListener('keydown', handleKeyDown);
     el.removeEventListener('input', handleInput);
     el.removeEventListener('blur', handleBlur);

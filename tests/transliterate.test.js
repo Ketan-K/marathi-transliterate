@@ -956,3 +956,16 @@ test("Resolved dictionary conflict entries map to their canonical Marathi values
   assert.equal(transliterateWord("gulabjam"), "गुलाबजाम");
 });
 
+test("Handles empty, whitespace, numbers, punctuation, and mixed Marathi/English edge cases", () => {
+  assert.equal(transliterateWord(""), "");
+  assert.equal(transliterateWord(null), "");
+  assert.equal(transliterateWord("   "), "");
+  assert.equal(transliterate(""), "");
+  assert.equal(transliterate(null), "");
+  assert.equal(transliterate("12345 !@# $%^"), "12345 !@# $%^");
+  assert.equal(transliterate("साखर ani 2 kg कांदा!"), "साखर आणि 2 कि.ग्रॅ. कांदा!");
+  assert.deepEqual(getSuggestions(""), []);
+  assert.deepEqual(getSuggestions("   "), []);
+  assert.equal(normalizeMarathi(""), "");
+});
+

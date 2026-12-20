@@ -36,7 +36,7 @@ async function runBuild() {
     globalName: 'MarathiTransliterate',
     banner: { js: banner },
     footer: {
-      js: 'if (typeof window !== "undefined" && window.MarathiTransliterate && window.MarathiTransliterate.default) { Object.assign(window.MarathiTransliterate, window.MarathiTransliterate.default); }',
+      js: 'if (typeof window !== "undefined" && window.MarathiTransliterate && window.MarathiTransliterate.default) { for (const [k, v] of Object.entries(window.MarathiTransliterate.default)) { if (!(k in window.MarathiTransliterate)) window.MarathiTransliterate[k] = v; } }',
     },
   });
 

@@ -7,7 +7,7 @@
  * as well as common/dual-gender words (उभयलिंग).
  */
 
-import { transliterateWord } from "./index.js";
+import { transliterateWord, transliterate } from "./core.js";
 
 export const GENDERS = Object.freeze({
   PULLINGA: "पुल्लिंग",       // Masculine
@@ -83,6 +83,7 @@ export const OPPOSITE_GENDER_PAIRS = {
   "शेठ": "शेठाणी",
   "शेठाणी": "शेठ",
   "व्यापारी": "व्यापारीण",
+  "व्यापारीण": "व्यापारी",
   "शिक्षक": "शिक्षिका",
   "शिक्षिका": "शिक्षक",
   "अध्यापक": "अध्यापिका",
@@ -130,6 +131,7 @@ export const OPPOSITE_GENDER_PAIRS = {
   "शेतकरी": "शेतकरीण",
   "शेतकरीण": "शेतकरी",
   "वकील": "वकीलीण",
+  "वकीलीण": "वकील",
 
   // प्राणी व पक्षी (Animals & Birds)
   "बैल": "गाय",
@@ -568,7 +570,7 @@ function analyzeGenderByMorphology(marathiWord) {
  * }}
  */
 export function getGender(word) {
-  if (!word || typeof word !== "string") {
+  if (!word || typeof word !== "string" || !word.trim()) {
     return {
       word: "",
       devanagari: "",
@@ -586,7 +588,11 @@ export function getGender(word) {
   const clean = word.trim();
   // Check if Latin script is passed, auto-transliterate
   const isAscii = /^[a-zA-Z0-9_\-\s]+$/.test(clean);
-  const devanagari = isAscii ? transliterateWord(clean) : clean;
+  const devanagari = isAscii
+    ? clean.includes(" ")
+      ? transliterate(clean)
+      : transliterateWord(clean)
+    : clean;
 
   // 1. Direct match in dictionary
   if (MARATHI_GENDER_DICTIONARY[devanagari]) {
