@@ -946,3 +946,13 @@ test("Accurately transliterates extended Indian/Marathi customer names, suffixes
   assert.equal(sanskrutiSuggs[0], "संस्कृती");
 });
 
+test("Resolved dictionary conflict entries map to their canonical Marathi values", () => {
+  assert.equal(transliterateWord("and"), "आणि");
+  assert.equal(transliterateWord("ande"), "अंडे");
+  assert.equal(transliterateWord("lizol"), "लायझॉल");
+  assert.equal(transliterateWord("tide"), "टाईड");
+  assert.equal(transliterateWord("jagtap"), "जगताप");
+  assert.equal(transliterateWord("gulabjamun"), "गुलाबजामून");
+  assert.equal(transliterateWord("gulabjam"), "गुलाबजाम");
+});
+

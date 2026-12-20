@@ -1,54 +1,88 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const dictPath = path.resolve('src/dictionary.js');
-const strict = process.argv.includes('--strict');
-const lines = fs.readFileSync(dictPath, 'utf8').split('\n');
+const srcDir = path.resolve('src');
+const files = fs.readdirSync(srcDir).filter((f) => f.endsWith('.js')).sort();
 
-const seen = new Map();
-const exactDuplicates = [];
-const conflictingDuplicates = [];
+let totalKeys = 0;
+let totalExact = 0;
+let totalConflicts = 0;
+const findings = [];
 
-for (let i = 0; i < lines.length; i++) {
-  const match = lines[i].match(/^\s*["']([^"']+)["']\s*:\s*["']([^"']*)["']/);
-  if (!match) continue;
+for (const file of files) {
+  const filePath = path.join(srcDir, file);
+  const lines = fs.readFileSync(filePath, 'utf8').split('\n');
 
-  const [, key, value] = match;
-  const lineNumber = i + 1;
+  let objName = null;
+  let depth = 0;
+  let seen = new Map();
 
-  if (seen.has(key)) {
-    const prev = seen.get(key);
-    const entry = { key, firstLine: prev.line, firstValue: prev.value, dupLine: lineNumber, dupValue: value };
-    if (prev.value === value) {
-      exactDuplicates.push(entry);
-    } else {
-      conflictingDuplicates.push(entry);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const startMatch = line.match(/export const (\w+)\s*=\s*\{/);
+
+    if (startMatch) {
+      objName = startMatch[1];
+      seen = new Map();
+      depth = 1;
+      continue;
     }
-  } else {
-    seen.set(key, { line: lineNumber, value });
+
+    if (!objName) continue;
+
+    if (depth === 1) {
+      const entryMatch = line.match(/^\s*["']([^"']+)["']\s*:\s*([^,\n]+?)\s*,?\s*(?:\/\/.*)?$/);
+      if (entryMatch) {
+        const [, key, rawValue] = entryMatch;
+        const lineNumber = i + 1;
+
+        if (seen.has(key)) {
+          const prev = seen.get(key);
+          const isConflict = prev.value !== rawValue;
+          if (isConflict) totalConflicts++;
+          else totalExact++;
+
+          findings.push({
+            file: `src/${file}`,
+            objName,
+            key,
+            firstLine: prev.line,
+            firstValue: prev.value,
+            dupLine: lineNumber,
+            dupValue: rawValue,
+            isConflict,
+          });
+        } else {
+          seen.set(key, { line: lineNumber, value: rawValue });
+          totalKeys++;
+        }
+      }
+    }
+
+    for (const ch of line) {
+      if (ch === '{') depth++;
+      else if (ch === '}') depth--;
+    }
+
+    if (depth <= 0) {
+      objName = null;
+    }
   }
 }
 
-console.log(`Dictionary check: ${seen.size} unique keys`);
-console.log(`  Exact duplicates:       ${exactDuplicates.length}`);
-console.log(`  Conflicting duplicates: ${conflictingDuplicates.length}`);
+console.log(`Duplicate key check: ${totalKeys} unique keys scanned across src/*.js`);
+console.log(`  Exact duplicates:       ${totalExact}`);
+console.log(`  Conflicting duplicates: ${totalConflicts}`);
 
-if (conflictingDuplicates.length > 0) {
-  console.log('\nConflicting keys (later definition silently wins):');
-  for (const d of conflictingDuplicates) {
-    console.log(`  - "${d.key}": line ${d.firstLine} ("${d.firstValue}") vs line ${d.dupLine} ("${d.dupValue}")`);
+if (findings.length > 0) {
+  console.error('\nDuplicate keys found:');
+  for (const d of findings) {
+    const tag = d.isConflict ? 'CONFLICT' : 'DUPLICATE';
+    console.error(
+      `  [${tag}] ${d.file} (${d.objName}) "${d.key}": line ${d.firstLine} (${d.firstValue}) vs line ${d.dupLine} (${d.dupValue})`
+    );
   }
-}
-
-if (exactDuplicates.length > 0 && process.argv.includes('--verbose')) {
-  console.log('\nExact duplicate keys:');
-  for (const d of exactDuplicates) {
-    console.log(`  - "${d.key}": line ${d.firstLine} and line ${d.dupLine} ("${d.firstValue}")`);
-  }
-} else if (exactDuplicates.length > 0) {
-  console.log('\nTip: run `node scripts/check-dict.js --verbose` to list all exact duplicates.');
-}
-
-if (strict && (exactDuplicates.length > 0 || conflictingDuplicates.length > 0)) {
   process.exit(1);
 }
+
+console.log('✓ No duplicate keys found.');

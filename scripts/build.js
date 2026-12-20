@@ -17,9 +17,6 @@ const sharedOptions = {
   sourcemap: false,
   legalComments: 'none',
   target: ['es2020', 'node18'],
-  logOverride: {
-    'duplicate-object-key': 'silent',
-  },
 };
 
 async function runBuild() {
