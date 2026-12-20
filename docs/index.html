@@ -1,0 +1,1753 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        document.querySelector('meta[name="color-scheme"]').content =
+          localStorage.getItem("color-scheme") || "light dark";
+      } catch {}
+    </script>
+    <meta
+      name="description"
+      content="Live playground for marathi-transliterate: offline-first phonetic Marathi typing, grammatical gender (लिंग व्यवस्था), and phonetic search."
+    />
+    <title>marathi-transliterate</title>
+    <style>
+      :root {
+        --canvas-light: #f6f7f9;
+        --canvas-dark: #191c22;
+        --surface-light: #ffffff;
+        --surface-dark: #21252d;
+        --surface-2-light: #eef0f4;
+        --surface-2-dark: #2b303b;
+        --text-light: #14171f;
+        --text-dark: #e8ecf3;
+        --muted-light: #576070;
+        --muted-dark: #9ba5b5;
+        --border-light: rgba(20, 23, 31, 0.09);
+        --border-dark: rgba(232, 236, 243, 0.1);
+        --border-strong-light: rgba(20, 23, 31, 0.18);
+        --border-strong-dark: rgba(232, 236, 243, 0.2);
+        --accent-light: #4338ca;
+        --accent-dark: #929bff;
+        --accent-soft-light: rgba(67, 56, 202, 0.09);
+        --accent-soft-dark: rgba(146, 155, 255, 0.15);
+        --masc-light: #1d4ed8;
+        --masc-dark: #7db4ff;
+        --fem-light: #be185d;
+        --fem-dark: #f48cb8;
+        --neut-light: #0f766e;
+        --neut-dark: #5eead4;
+        --dual-light: #92400e;
+        --dual-dark: #fbbf24;
+        --shadow-light: 0 1px 2px rgba(20, 23, 31, 0.04), 0 12px 32px -16px rgba(20, 23, 31, 0.1);
+        --shadow-dark: 0 1px 2px rgba(0, 0, 0, 0.25), 0 14px 36px -16px rgba(0, 0, 0, 0.5);
+
+        --canvas: var(--canvas-light);
+        --surface: var(--surface-light);
+        --surface-2: var(--surface-2-light);
+        --text: var(--text-light);
+        --muted: var(--muted-light);
+        --border: var(--border-light);
+        --border-strong: var(--border-strong-light);
+        --accent: var(--accent-light);
+        --accent-soft: var(--accent-soft-light);
+        --masc: var(--masc-light);
+        --fem: var(--fem-light);
+        --neut: var(--neut-light);
+        --dual: var(--dual-light);
+        --shadow: var(--shadow-light);
+
+        --radius-sm: 8px;
+        --radius-md: 10px;
+        --radius-lg: 14px;
+        --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Kohinoor Devanagari",
+          "Noto Sans Devanagari", "Nirmala UI", sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+        color-scheme: light dark;
+        accent-color: var(--accent);
+      }
+
+      :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+        color-scheme: dark;
+      }
+
+      :root:has(> head > meta[name="color-scheme"][content="light"]) {
+        color-scheme: light;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --canvas: var(--canvas-dark);
+          --surface: var(--surface-dark);
+          --surface-2: var(--surface-2-dark);
+          --text: var(--text-dark);
+          --muted: var(--muted-dark);
+          --border: var(--border-dark);
+          --border-strong: var(--border-strong-dark);
+          --accent: var(--accent-dark);
+          --accent-soft: var(--accent-soft-dark);
+          --masc: var(--masc-dark);
+          --fem: var(--fem-dark);
+          --neut: var(--neut-dark);
+          --dual: var(--dual-dark);
+          --shadow: var(--shadow-dark);
+        }
+      }
+
+      @supports (color: light-dark(white, black)) {
+        :root {
+          --canvas: light-dark(var(--canvas-light), var(--canvas-dark));
+          --surface: light-dark(var(--surface-light), var(--surface-dark));
+          --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+          --text: light-dark(var(--text-light), var(--text-dark));
+          --muted: light-dark(var(--muted-light), var(--muted-dark));
+          --border: light-dark(var(--border-light), var(--border-dark));
+          --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+          --accent: light-dark(var(--accent-light), var(--accent-dark));
+          --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+          --masc: light-dark(var(--masc-light), var(--masc-dark));
+          --fem: light-dark(var(--fem-light), var(--fem-dark));
+          --neut: light-dark(var(--neut-light), var(--neut-dark));
+          --dual: light-dark(var(--dual-light), var(--dual-dark));
+          --shadow: light-dark(var(--shadow-light), var(--shadow-dark));
+        }
+      }
+
+      /* Theme icon visibility follows rendered scheme */
+      .icon-sun {
+        display: none;
+      }
+
+      .icon-moon {
+        display: block;
+      }
+
+      :root:has(> head > meta[name="color-scheme"][content="dark"]) .icon-sun {
+        display: block;
+      }
+
+      :root:has(> head > meta[name="color-scheme"][content="dark"]) .icon-moon {
+        display: none;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .icon-sun {
+          display: block;
+        }
+
+        :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .icon-moon {
+          display: none;
+        }
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100svh;
+        background: var(--canvas);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 0.94rem;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .shell {
+        max-width: 58rem;
+        margin-inline: auto;
+        padding-inline: 1.25rem;
+        padding-block: 1.75rem 3.5rem;
+      }
+
+      a {
+        color: inherit;
+        text-underline-offset: 0.2em;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+      }
+
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /* Topbar */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-block-end: 2.25rem;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        text-decoration: none;
+      }
+
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 1.9rem;
+        height: 1.9rem;
+        border-radius: var(--radius-sm);
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 1.05rem;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .brand-name {
+        font-family: var(--font-mono);
+        font-size: 0.92rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+
+      .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .install-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        height: 34px;
+        padding-inline: 0.7rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--muted);
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        cursor: pointer;
+        transition: border-color 140ms ease, color 140ms ease;
+      }
+
+      .install-btn:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+
+      .icon-btn {
+        display: inline-grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--muted);
+        text-decoration: none;
+        cursor: pointer;
+        transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+      }
+
+      .icon-btn:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+
+      .icon-btn svg,
+      .ghost-btn svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      /* Intro */
+      .intro {
+        margin-block-end: 1.5rem;
+      }
+
+      .intro h1 {
+        margin: 0 0 0.35rem;
+        font-size: clamp(1.35rem, 2.8vw, 1.7rem);
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        line-height: 1.25;
+      }
+
+      .intro p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.94rem;
+      }
+
+      .status-note {
+        margin-block-end: 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--accent);
+        border-radius: var(--radius-md);
+        background: var(--accent-soft);
+        font-size: 0.88rem;
+      }
+
+      /* Main workspace sheet */
+      .workspace {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        border-block-end: 1px solid var(--border);
+      }
+
+      .segmented {
+        display: inline-flex;
+        padding: 3px;
+        border-radius: var(--radius-md);
+        background: var(--surface-2);
+        gap: 2px;
+        overflow-x: auto;
+        max-width: 100%;
+      }
+
+      .segmented button {
+        position: relative;
+        flex: none;
+        height: 32px;
+        padding-inline: 0.85rem;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.84rem;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+      }
+
+      .segmented button:hover {
+        color: var(--text);
+      }
+
+      .segmented button[aria-selected="true"],
+      .segmented button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      }
+
+      .toolbar-link {
+        font-size: 0.82rem;
+        color: var(--muted);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding-inline: 0.35rem;
+      }
+
+      .toolbar-link:hover {
+        color: var(--accent);
+      }
+
+      /* Split-pane Transliterate */
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .pane {
+        display: flex;
+        flex-direction: column;
+        min-height: 15.5rem;
+      }
+
+      .pane + .pane {
+        border-inline-start: 1px solid var(--border);
+      }
+
+      .pane-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.7rem 1.1rem 0;
+      }
+
+      .pane-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+      }
+
+      .mode-toggle {
+        display: inline-flex;
+        padding: 2px;
+        border-radius: 7px;
+        background: var(--surface-2);
+        gap: 1px;
+      }
+
+      .mode-toggle button {
+        height: 24px;
+        padding-inline: 0.55rem;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.74rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: color 120ms ease, background-color 120ms ease;
+      }
+
+      .mode-toggle button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      }
+
+      .editor {
+        flex: 1;
+        width: 100%;
+        padding: 0.85rem 1.1rem 1.1rem;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 1.15rem;
+        line-height: 1.65;
+        resize: none;
+        min-height: 12.5rem;
+      }
+
+      .editor:focus-visible {
+        outline: none;
+        box-shadow: inset 0 0 0 2px var(--accent);
+      }
+
+      .editor::placeholder {
+        color: var(--muted);
+        opacity: 0.7;
+      }
+
+      .output-area {
+        flex: 1;
+        display: block;
+        padding: 0.85rem 1.1rem 1.1rem;
+        font-size: 1.32rem;
+        line-height: 1.65;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+
+      .output-placeholder {
+        color: var(--muted);
+        opacity: 0.6;
+        font-size: 1.1rem;
+      }
+
+      .ime-note {
+        padding: 0.85rem 1.1rem 1.1rem;
+        color: var(--muted);
+        font-size: 0.88rem;
+        line-height: 1.6;
+      }
+
+      .ime-note kbd {
+        display: inline-block;
+        padding: 0.1rem 0.35rem;
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        color: var(--text);
+        background: var(--surface-2);
+        border: 1px solid var(--border-strong);
+        border-radius: 5px;
+      }
+
+      .ghost-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        height: 28px;
+        padding-inline: 0.55rem;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+      }
+
+      .ghost-btn:hover {
+        color: var(--text);
+        background: var(--surface-2);
+      }
+
+      .ghost-btn.copied {
+        color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      /* Workspace footer bar */
+      .ws-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.65rem 1rem;
+        padding: 0.7rem 1.1rem;
+        border-block-start: 1px solid var(--border);
+        background: var(--canvas);
+        min-height: 3rem;
+      }
+
+      .suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .sugg-label {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin-inline-end: 0.2rem;
+      }
+
+      .sugg-btn {
+        height: 28px;
+        padding-inline: 0.6rem;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.88rem;
+        cursor: pointer;
+        transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+      }
+
+      .sugg-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .sugg-btn.primary {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .fix-link {
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--muted);
+        text-decoration: none;
+        white-space: nowrap;
+        transition: color 120ms ease;
+      }
+
+      .fix-link:hover {
+        color: var(--accent);
+      }
+
+      /* Single-pane panels (Gender & Search) */
+      .single-pane {
+        padding: 1.25rem 1.15rem;
+      }
+
+      .input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .input-icon {
+        position: absolute;
+        inset-inline-start: 0.85rem;
+        width: 17px;
+        height: 17px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+
+      .field-input {
+        width: 100%;
+        height: 46px;
+        padding-inline: 0.95rem;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--canvas);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: max(1rem, 1em);
+        transition: border-color 140ms ease, box-shadow 140ms ease;
+      }
+
+      .field-input.has-icon {
+        padding-inline-start: 2.55rem;
+      }
+
+      .field-input:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+
+      .visually-hidden {
+        position: absolute;
+        clip-path: inset(50%);
+        overflow: hidden;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        border: 0;
+        white-space: nowrap;
+      }
+
+      /* Gender display */
+      .gender-hero {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-block: 1.35rem 1.1rem;
+      }
+
+      .gender-phrase {
+        margin: 0;
+        font-size: clamp(1.55rem, 3.6vw, 2rem);
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+
+      .gender-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        height: 28px;
+        padding-inline: 0.7rem;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .gender-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+
+      .gender-badge[data-type="masc"] .gender-dot {
+        background: var(--masc);
+      }
+
+      .gender-badge[data-type="fem"] .gender-dot {
+        background: var(--fem);
+      }
+
+      .gender-badge[data-type="neut"] .gender-dot {
+        background: var(--neut);
+      }
+
+      .gender-badge[data-type="dual"] .gender-dot {
+        background: var(--dual);
+      }
+
+      .kv-list {
+        margin: 0;
+        border-block-start: 1px solid var(--border);
+      }
+
+      .kv-row {
+        display: grid;
+        grid-template-columns: 9rem 1fr;
+        align-items: baseline;
+        gap: 0.75rem;
+        padding-block: 0.75rem;
+        border-block-end: 1px solid var(--border);
+      }
+
+      .kv-row dt {
+        font-size: 0.84rem;
+        color: var(--muted);
+      }
+
+      .kv-row dd {
+        margin: 0;
+        font-size: 0.98rem;
+        font-weight: 500;
+      }
+
+      /* Search list */
+      .search-list {
+        list-style: none;
+        margin: 1rem 0 0;
+        padding: 0;
+        border-block-start: 1px solid var(--border);
+      }
+
+      .search-list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-block: 0.7rem;
+        border-block-end: 1px solid var(--border);
+      }
+
+      .search-names {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.15rem 0.55rem;
+      }
+
+      .search-mr {
+        font-size: 1.02rem;
+        font-weight: 500;
+      }
+
+      .search-en {
+        font-size: 0.83rem;
+        color: var(--muted);
+      }
+
+      .score-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex: none;
+      }
+
+      .meter {
+        width: 52px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        overflow: hidden;
+      }
+
+      .meter-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--accent);
+        transition: width 180ms ease;
+      }
+
+      .score-num {
+        width: 2.6rem;
+        text-align: end;
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+
+      .empty-row {
+        color: var(--muted);
+        font-size: 0.9rem;
+        justify-content: center;
+        padding-block: 1.75rem !important;
+      }
+
+      /* Subtle example strip outside workspace */
+      .examples {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem 0.7rem;
+        margin-block-start: 0.9rem;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
+      .example-btn {
+        height: 28px;
+        padding-inline: 0.6rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
+      }
+
+      .example-btn:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+        background: var(--surface);
+      }
+
+      /* Live code snippet */
+      .snippet {
+        margin-block-start: 1.5rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+      }
+
+      .snippet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.55rem 0.9rem;
+        border-block-end: 1px solid var(--border);
+        background: var(--canvas);
+      }
+
+      .snippet-title {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+      }
+
+      .snippet pre {
+        margin: 0;
+        padding: 1rem 1.15rem;
+        overflow-x: auto;
+        font-family: var(--font-mono);
+        font-size: 0.84rem;
+        line-height: 1.65;
+        color: var(--text);
+      }
+
+      .tok-com {
+        color: var(--muted);
+      }
+
+      .tok-kw {
+        color: var(--accent);
+      }
+
+      /* Footer */
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem 1rem;
+        margin-block-start: 2.75rem;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
+      footer a {
+        text-decoration: none;
+      }
+
+      footer a:hover {
+        color: var(--text);
+        text-decoration: underline;
+      }
+
+      @media (max-width: 720px) {
+        .split {
+          grid-template-columns: 1fr;
+        }
+
+        .pane {
+          min-height: auto;
+        }
+
+        .editor {
+          min-height: 7.5rem;
+        }
+
+        .pane + .pane {
+          border-inline-start: 0;
+          border-block-start: 1px solid var(--border);
+        }
+
+        .install-btn {
+          display: none;
+        }
+
+        .kv-row {
+          grid-template-columns: 6.5rem 1fr;
+        }
+
+        .meter {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <a class="brand" href="https://github.com/Ketan-K/marathi-transliterate">
+          <span class="mark" aria-hidden="true">म</span>
+          <span class="brand-name">marathi-transliterate</span>
+        </a>
+        <div class="top-actions">
+          <button type="button" id="install-btn" class="install-btn" aria-label="Copy npm install command">
+            <span id="install-text">npm i marathi-transliterate</span>
+          </button>
+          <a
+            class="icon-btn"
+            href="https://github.com/Ketan-K/marathi-transliterate"
+            aria-label="GitHub repository"
+            title="GitHub"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
+              />
+            </svg>
+          </a>
+          <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle color theme" title="Toggle theme">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="intro">
+        <h1>Everyday Marathi typing, offline.</h1>
+        <p>Zero-dependency phonetic transliteration, grammatical gender (लिंग), and tolerant search.</p>
+      </section>
+
+      <div id="lib-status" class="status-note" role="status" aria-live="polite" hidden></div>
+
+      <main>
+        <div class="workspace">
+          <div class="toolbar">
+            <div role="tablist" aria-label="Playground modes" class="segmented">
+              <button type="button" role="tab" id="tab-transliterate" aria-selected="true" tabindex="0">
+                Transliterate
+              </button>
+              <button type="button" role="tab" id="tab-gender" aria-selected="false" tabindex="-1">
+                Gender
+              </button>
+              <button type="button" role="tab" id="tab-search" aria-selected="false" tabindex="-1">
+                Search
+              </button>
+            </div>
+            <a
+              class="toolbar-link"
+              href="https://github.com/Ketan-K/marathi-transliterate/blob/main/CONTRIBUTING.md"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Contribute ↗
+            </a>
+          </div>
+
+          <!-- Transliterate Panel -->
+          <div role="tabpanel" id="panel-transliterate" aria-labelledby="tab-transliterate">
+            <div class="split">
+              <div class="pane">
+                <div class="pane-head">
+                  <label class="pane-label" for="tr-input" id="tr-input-label">Romanized</label>
+                  <div class="mode-toggle" role="group" aria-label="Typing mode">
+                    <button type="button" id="mode-instant" aria-pressed="true">Instant</button>
+                    <button type="button" id="mode-ime" aria-pressed="false">Live IME</button>
+                  </div>
+                </div>
+                <textarea
+                  id="tr-input"
+                  class="editor"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  placeholder="Type e.g. sakhar 1 kilo ani kanda…"
+                >sakhar 1 kilo ani khandeshi thecha</textarea>
+              </div>
+
+              <div class="pane">
+                <div class="pane-head">
+                  <span class="pane-label" id="tr-right-label">Devanagari</span>
+                  <button type="button" id="copy-btn" class="ghost-btn">
+                    <svg id="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="9" y="9" width="13" height="13" rx="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                    <span id="copy-label">Copy</span>
+                  </button>
+                </div>
+                <output id="tr-output" for="tr-input" class="output-area" aria-live="polite"></output>
+                <div id="ime-help" class="ime-note" hidden>
+                  Live IME is active on the left editor using <code>attachDevanagari()</code>.
+                  <br /><br />
+                  Press <kbd>Space</kbd> or <kbd>Enter</kbd> to convert, <kbd>1</kbd>–<kbd>5</kbd> to pick a suggestion,
+                  <kbd>Backspace</kbd> to undo, and <kbd>Ctrl+M</kbd> to toggle Marathi/English.
+                </div>
+              </div>
+            </div>
+
+            <div class="ws-foot">
+              <div id="tr-suggestions" class="suggestions" aria-label="Suggestions"></div>
+              <a
+                id="report-word-link"
+                class="fix-link"
+                href="https://github.com/Ketan-K/marathi-transliterate/issues/new?template=word-request.yml"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Fix word →
+              </a>
+            </div>
+          </div>
+
+          <!-- Gender Panel -->
+          <div role="tabpanel" id="panel-gender" aria-labelledby="tab-gender" hidden="until-found">
+            <div class="single-pane">
+              <label for="gender-input" class="visually-hidden">Enter a Marathi or Romanized noun</label>
+              <div class="input-wrap">
+                <input
+                  type="text"
+                  id="gender-input"
+                  class="field-input"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  value="sakhar"
+                  placeholder="Enter a noun — कांदा, sakhar, tel, शिक्षक, बाग…"
+                />
+              </div>
+
+              <div class="gender-hero" aria-live="polite">
+                <p id="g-formatted" class="gender-phrase">—</p>
+                <span id="g-badge" class="gender-badge" data-type="neut">
+                  <span class="gender-dot" aria-hidden="true"></span>
+                  <span id="g-gender">—</span>
+                </span>
+              </div>
+
+              <dl class="kv-list" aria-live="polite">
+                <div class="kv-row">
+                  <dt>Devanagari</dt>
+                  <dd id="g-word">—</dd>
+                </div>
+                <div class="kv-row">
+                  <dt>Pronoun</dt>
+                  <dd id="g-pronoun">—</dd>
+                </div>
+                <div class="kv-row">
+                  <dt>Opposite pair</dt>
+                  <dd id="g-opposite">—</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="ws-foot">
+              <span class="sugg-label">पुल्लिंग · स्त्रीलिंग · नपुंसकलिंग · उभयलिंग</span>
+              <a
+                id="report-gender-link"
+                class="fix-link"
+                href="https://github.com/Ketan-K/marathi-transliterate/issues/new?template=gender-fix.yml"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Fix gender →
+              </a>
+            </div>
+          </div>
+
+          <!-- Search Panel -->
+          <div role="tabpanel" id="panel-search" aria-labelledby="tab-search" hidden="until-found">
+            <div class="single-pane">
+              <search>
+                <form id="search-form" action="#" method="GET">
+                  <label for="search-input" class="visually-hidden">Search sample Marathi grocery items</label>
+                  <div class="input-wrap">
+                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8" />
+                      <path d="m21 21-4.3-4.3" />
+                    </svg>
+                    <input
+                      type="search"
+                      id="search-input"
+                      name="q"
+                      class="field-input has-icon"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      value="soya tel"
+                      placeholder="Try kaju, chitale, vatana, sev…"
+                    />
+                  </div>
+                </form>
+              </search>
+
+              <ul id="search-results" class="search-list" aria-live="polite"></ul>
+            </div>
+
+            <div class="ws-foot">
+              <span class="sugg-label">Normalizes ळ/ल · ण/न · श/स · व/ब · matras · anusvara</span>
+              <span class="sugg-label" id="search-count"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contextual examples outside workspace -->
+        <div class="examples" id="examples-tr" aria-label="Transliteration examples">
+          <span>Examples</span>
+          <button type="button" class="example-btn" data-tr-sample="kanda batata ani tel">kanda batata ani tel</button>
+          <button type="button" class="example-btn" data-tr-sample="khandeshi shevbhaji ani varhadi thecha">varhadi thecha</button>
+          <button type="button" class="example-btn" data-tr-sample="dnyaneshwar patil">dnyaneshwar patil</button>
+          <button type="button" class="example-btn" data-tr-sample="malvani kokani">malvani kokani</button>
+        </div>
+
+        <div class="examples" id="examples-gender" aria-label="Gender examples" hidden>
+          <span>Examples</span>
+          <button type="button" class="example-btn" data-gender-sample="कांदा">कांदा</button>
+          <button type="button" class="example-btn" data-gender-sample="sakhar">sakhar</button>
+          <button type="button" class="example-btn" data-gender-sample="tel">tel</button>
+          <button type="button" class="example-btn" data-gender-sample="शिक्षक">शिक्षक</button>
+          <button type="button" class="example-btn" data-gender-sample="बाग">बाग</button>
+        </div>
+
+        <div class="examples" id="examples-search" aria-label="Search examples" hidden>
+          <span>Examples</span>
+          <button type="button" class="example-btn" data-search-sample="kaju">kaju</button>
+          <button type="button" class="example-btn" data-search-sample="chitale">chitale</button>
+          <button type="button" class="example-btn" data-search-sample="vatana">vatana</button>
+          <button type="button" class="example-btn" data-search-sample="sev">sev</button>
+          <button type="button" class="example-btn" data-search-sample="">Show all</button>
+        </div>
+
+        <section class="snippet" aria-label="Code example">
+          <div class="snippet-head">
+            <div class="snippet-title">
+              <span class="pane-label">Code</span>
+              <div class="mode-toggle" role="group" aria-label="Snippet format">
+                <button type="button" id="fmt-esm" aria-pressed="true">ESM</button>
+                <button type="button" id="fmt-cdn" aria-pressed="false">CDN</button>
+              </div>
+            </div>
+            <button type="button" id="copy-code-btn" class="ghost-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span id="copy-code-label">Copy</span>
+            </button>
+          </div>
+          <pre><code id="live-code"></code></pre>
+        </section>
+      </main>
+
+      <footer>
+        <span>MIT · Ketan Katore</span>
+        <a
+          href="https://github.com/Ketan-K/marathi-transliterate/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Good first issues →
+        </a>
+      </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marathi-transliterate@latest/dist/marathi-transliterate.min.js"></script>
+    <script>
+      (function () {
+        const REPO_URL = "https://github.com/Ketan-K/marathi-transliterate";
+        const SAMPLE_CATALOG = [
+          { name: "काजू तुकडा", nameEn: "Cashew Bits" },
+          { name: "चितळे दूध", nameEn: "Chitale Milk" },
+          { name: "साबुदाणा", nameEn: "Sago" },
+          { name: "सोयाबीन तेल 15 लिटर", nameEn: "Soybean Oil 15L" },
+          { name: "वाटाणा", nameEn: "Green Peas" },
+          { name: "कोल्हापुरी शेव", nameEn: "Kolhapuri Shev" },
+          { name: "रवा", nameEn: "Semolina" },
+          { name: "कांदा", nameEn: "Onion" },
+          { name: "तूर डाळ", nameEn: "Toor Dal" },
+          { name: "शेंगदाणे", nameEn: "Peanuts" },
+          { name: "पोहे", nameEn: "Flattened Rice" },
+          { name: "पापड", nameEn: "Papad" },
+        ];
+
+        // --- Two-state color-scheme toggle (System default vs opposite override) ---
+        const metaScheme = document.querySelector('meta[name="color-scheme"]');
+        const themeBtn = document.getElementById("theme-toggle");
+        const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
+
+        function getRenderedScheme() {
+          if (metaScheme.content === "dark" || metaScheme.content === "light") {
+            return metaScheme.content;
+          }
+          return darkMedia.matches ? "dark" : "light";
+        }
+
+        themeBtn.addEventListener("click", () => {
+          const target = getRenderedScheme() === "dark" ? "light" : "dark";
+          const system = darkMedia.matches ? "dark" : "light";
+          try {
+            if (target === system) {
+              localStorage.removeItem("color-scheme");
+              metaScheme.content = "light dark";
+            } else {
+              localStorage.setItem("color-scheme", target);
+              metaScheme.content = target;
+            }
+          } catch {
+            metaScheme.content = target === system ? "light dark" : target;
+          }
+        });
+
+        window.addEventListener("storage", (e) => {
+          if (e.key === "color-scheme") {
+            metaScheme.content = e.newValue || "light dark";
+          }
+        });
+
+        // --- Copy npm install command ---
+        const installBtn = document.getElementById("install-btn");
+        const installText = document.getElementById("install-text");
+        let installTimer = null;
+
+        installBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText("npm i marathi-transliterate");
+            installText.textContent = "Copied!";
+          } catch {
+            installText.textContent = "npm i marathi-transliterate";
+          }
+          clearTimeout(installTimer);
+          installTimer = setTimeout(() => {
+            installText.textContent = "npm i marathi-transliterate";
+          }, 1500);
+        });
+
+        // --- Accessible tabs ---
+        const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+        const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+        const exampleRows = {
+          "tab-transliterate": document.getElementById("examples-tr"),
+          "tab-gender": document.getElementById("examples-gender"),
+          "tab-search": document.getElementById("examples-search"),
+        };
+
+        let activeTabId = "tab-transliterate";
+        let snippetFormat = "esm";
+        let currentCodeText = "";
+        let codeCopyTimer = null;
+
+        function selectTab(nextTab, moveFocus) {
+          activeTabId = nextTab.id;
+          for (const tab of tabs) {
+            const active = tab === nextTab;
+            tab.setAttribute("aria-selected", String(active));
+            tab.tabIndex = active ? 0 : -1;
+            const ex = exampleRows[tab.id];
+            if (ex) ex.hidden = !active;
+          }
+          for (const panel of panels) {
+            const active = panel.getAttribute("aria-labelledby") === nextTab.id;
+            panel.hidden = active ? false : "until-found";
+          }
+          if (moveFocus) nextTab.focus();
+          if (typeof updateSnippet === "function") updateSnippet();
+        }
+
+        for (const tab of tabs) {
+          tab.addEventListener("click", () => selectTab(tab, false));
+          tab.addEventListener("keydown", (event) => {
+            const index = tabs.indexOf(tab);
+            let nextIndex = null;
+            if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+            if (event.key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
+            if (event.key === "Home") nextIndex = 0;
+            if (event.key === "End") nextIndex = tabs.length - 1;
+            if (nextIndex !== null) {
+              event.preventDefault();
+              selectTab(tabs[nextIndex], true);
+            }
+          });
+        }
+
+        for (const panel of panels) {
+          panel.addEventListener("beforematch", () => {
+            const tab = document.getElementById(panel.getAttribute("aria-labelledby"));
+            if (tab) selectTab(tab, false);
+          });
+        }
+
+        // --- Verify CDN library ---
+        const statusEl = document.getElementById("lib-status");
+        const lib = window.MarathiTransliterate;
+        if (!lib || typeof lib.transliterate !== "function") {
+          statusEl.hidden = false;
+          statusEl.textContent = "Could not load marathi-transliterate from CDN. Check your connection and reload.";
+          return;
+        }
+
+        // --- Transliterate + Instant/IME Mode ---
+        const trInput = document.getElementById("tr-input");
+        const trInputLabel = document.getElementById("tr-input-label");
+        const trRightLabel = document.getElementById("tr-right-label");
+        const trOutput = document.getElementById("tr-output");
+        const trSuggestions = document.getElementById("tr-suggestions");
+        const reportWordLink = document.getElementById("report-word-link");
+        const copyBtn = document.getElementById("copy-btn");
+        const copyLabel = document.getElementById("copy-label");
+        const modeInstantBtn = document.getElementById("mode-instant");
+        const modeImeBtn = document.getElementById("mode-ime");
+        const imeHelp = document.getElementById("ime-help");
+
+        let isImeMode = false;
+        let imeHandler = null;
+        let savedInstantText = trInput.value;
+        let copyTimer = null;
+
+        function setMode(nextIme) {
+          if (isImeMode === nextIme) return;
+          isImeMode = nextIme;
+          modeInstantBtn.setAttribute("aria-pressed", String(!isImeMode));
+          modeImeBtn.setAttribute("aria-pressed", String(isImeMode));
+
+          if (isImeMode) {
+            savedInstantText = trInput.value;
+            trInput.value = "";
+            trInputLabel.textContent = "Live IME Editor";
+            trRightLabel.textContent = "Shortcuts";
+            trOutput.hidden = true;
+            imeHelp.hidden = false;
+            copyBtn.hidden = true;
+            trSuggestions.replaceChildren();
+            const label = document.createElement("span");
+            label.className = "sugg-label";
+            label.textContent = "Type a word and press Space…";
+            trSuggestions.appendChild(label);
+            if (typeof lib.attachDevanagari === "function") {
+              imeHandler = lib.attachDevanagari(trInput, {
+                defaultEnabled: true,
+                enableShortcut: true,
+              });
+            }
+            trInput.focus();
+            updateSnippet();
+          } else {
+            if (imeHandler) {
+              imeHandler.detach();
+              imeHandler = null;
+            }
+            trInput.value = savedInstantText;
+            trInputLabel.textContent = "Romanized";
+            trRightLabel.textContent = "Devanagari";
+            trOutput.hidden = false;
+            imeHelp.hidden = true;
+            copyBtn.hidden = false;
+            updateTransliterate();
+            updateSnippet();
+          }
+        }
+
+        modeInstantBtn.addEventListener("click", () => setMode(false));
+        modeImeBtn.addEventListener("click", () => setMode(true));
+
+        function updateTransliterate() {
+          if (isImeMode) return;
+          const text = trInput.value;
+          const result = lib.transliterate(text);
+
+          trOutput.classList.toggle("output-placeholder", !result);
+          trOutput.textContent = result || "मराठी आउटपुट येथे दिसेल…";
+
+          const tokens = text.trim().split(/\s+/).filter(Boolean);
+          const lastWord = tokens[tokens.length - 1] || "";
+          trSuggestions.replaceChildren();
+
+          if (lastWord && /^[a-zA-Z]+$/.test(lastWord)) {
+            const candidates = lib.getSuggestions(lastWord) || [];
+            if (candidates.length > 0) {
+              const label = document.createElement("span");
+              label.className = "sugg-label";
+              label.textContent = `${lastWord}:`;
+              trSuggestions.appendChild(label);
+
+              candidates.forEach((candidate, idx) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = idx === 0 ? "sugg-btn primary" : "sugg-btn";
+                btn.textContent = candidate;
+                btn.title = "Copy candidate";
+                btn.addEventListener("click", async () => {
+                  try {
+                    await navigator.clipboard.writeText(candidate);
+                    btn.textContent = `${candidate} ✓`;
+                    setTimeout(() => {
+                      btn.textContent = candidate;
+                    }, 900);
+                  } catch {}
+                });
+                trSuggestions.appendChild(btn);
+              });
+            }
+          } else {
+            const hint = document.createElement("span");
+            hint.className = "sugg-label";
+            hint.textContent = "End with an English word to inspect ranked candidates";
+            trSuggestions.appendChild(hint);
+          }
+
+          const url = new URL(`${REPO_URL}/issues/new`);
+          url.searchParams.set("template", "word-request.yml");
+          if (lastWord && /^[a-zA-Z]+$/.test(lastWord)) {
+            url.searchParams.set("title", `[Word]: ${lastWord}`);
+            url.searchParams.set("english", lastWord);
+            url.searchParams.set("current", lib.transliterateWord(lastWord));
+            reportWordLink.textContent = `Fix "${lastWord}" →`;
+          } else {
+            reportWordLink.textContent = "Fix word →";
+          }
+          reportWordLink.href = url.toString();
+        }
+
+        trInput.addEventListener("input", updateTransliterate);
+        for (const btn of document.querySelectorAll("[data-tr-sample]")) {
+          btn.addEventListener("click", () => {
+            if (isImeMode) setMode(false);
+            trInput.value = btn.getAttribute("data-tr-sample");
+            updateTransliterate();
+          });
+        }
+
+        copyBtn.addEventListener("click", async () => {
+          const text = lib.transliterate(trInput.value);
+          if (!text) return;
+          try {
+            await navigator.clipboard.writeText(text);
+            copyLabel.textContent = "Copied";
+            copyBtn.classList.add("copied");
+          } catch {
+            copyLabel.textContent = "Select text";
+          }
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(() => {
+            copyLabel.textContent = "Copy";
+            copyBtn.classList.remove("copied");
+          }, 1500);
+        });
+
+        updateTransliterate();
+
+        // --- Gender ---
+        const genderInput = document.getElementById("gender-input");
+        const gFormatted = document.getElementById("g-formatted");
+        const gBadge = document.getElementById("g-badge");
+        const gGender = document.getElementById("g-gender");
+        const gWord = document.getElementById("g-word");
+        const gPronoun = document.getElementById("g-pronoun");
+        const gOpposite = document.getElementById("g-opposite");
+        const reportGenderLink = document.getElementById("report-gender-link");
+
+        function genderType(genderText) {
+          if (!genderText) return "neut";
+          if (genderText.includes("पुल्लिंग")) return "masc";
+          if (genderText.includes("स्त्रीलिंग")) return "fem";
+          if (genderText.includes("उभयलिंग")) return "dual";
+          return "neut";
+        }
+
+        function updateGender() {
+          const raw = genderInput.value.trim();
+          if (!raw) {
+            gFormatted.textContent = "—";
+            gGender.textContent = "—";
+            gWord.textContent = "—";
+            gPronoun.textContent = "—";
+            gOpposite.textContent = "—";
+            reportGenderLink.textContent = "Fix gender →";
+            return;
+          }
+          const info = lib.getGender(raw);
+          const displayWord = info.devanagari || info.word || raw;
+          gFormatted.textContent = info.formatted || displayWord;
+          gGender.textContent = info.gender || "—";
+          gBadge.setAttribute("data-type", genderType(info.gender));
+          gWord.textContent = displayWord;
+          gPronoun.textContent = info.pronoun || "—";
+          gOpposite.textContent = lib.getOppositeGender(displayWord) || "—";
+
+          const url = new URL(`${REPO_URL}/issues/new`);
+          url.searchParams.set("template", "gender-fix.yml");
+          url.searchParams.set("title", `[Gender]: ${displayWord}`);
+          url.searchParams.set("word", raw);
+          url.searchParams.set("current_gender", info.label || info.gender || "");
+          reportGenderLink.href = url.toString();
+          reportGenderLink.textContent = `Fix "${displayWord}" →`;
+        }
+
+        genderInput.addEventListener("input", updateGender);
+        for (const btn of document.querySelectorAll("[data-gender-sample]")) {
+          btn.addEventListener("click", () => {
+            genderInput.value = btn.getAttribute("data-gender-sample");
+            updateGender();
+          });
+        }
+        updateGender();
+
+        // --- Search ---
+        const searchForm = document.getElementById("search-form");
+        const searchInput = document.getElementById("search-input");
+        const searchResults = document.getElementById("search-results");
+        const searchCount = document.getElementById("search-count");
+
+        function updateSearch() {
+          const query = searchInput.value.trim();
+          searchResults.replaceChildren();
+
+          const matches = query
+            ? lib.searchMarathi(SAMPLE_CATALOG, query, { keys: ["name", "nameEn"] })
+            : SAMPLE_CATALOG;
+
+          searchCount.textContent = `${matches.length} ${matches.length === 1 ? "item" : "items"}`;
+
+          if (matches.length === 0) {
+            const li = document.createElement("li");
+            li.className = "empty-row";
+            li.textContent = "No matching items.";
+            searchResults.appendChild(li);
+            return;
+          }
+
+          for (const item of matches) {
+            const li = document.createElement("li");
+
+            const names = document.createElement("div");
+            names.className = "search-names";
+            const mr = document.createElement("span");
+            mr.className = "search-mr";
+            mr.textContent = item.name;
+            const en = document.createElement("span");
+            en.className = "search-en";
+            en.textContent = item.nameEn;
+            names.appendChild(mr);
+            names.appendChild(en);
+            li.appendChild(names);
+
+            if (query) {
+              const score = Math.max(
+                lib.scoreMarathiMatch(item.name, query),
+                lib.scoreMarathiMatch(item.nameEn, query)
+              );
+              const scoreWrap = document.createElement("div");
+              scoreWrap.className = "score-wrap";
+
+              const meter = document.createElement("div");
+              meter.className = "meter";
+              meter.setAttribute("aria-hidden", "true");
+              const fill = document.createElement("div");
+              fill.className = "meter-fill";
+              fill.style.width = `${Math.min(100, Math.round(score / 10))}%`;
+              meter.appendChild(fill);
+
+              const num = document.createElement("span");
+              num.className = "score-num";
+              num.textContent = String(score);
+
+              scoreWrap.appendChild(meter);
+              scoreWrap.appendChild(num);
+              li.appendChild(scoreWrap);
+            }
+
+            searchResults.appendChild(li);
+          }
+        }
+
+        searchForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          updateSearch();
+        });
+        searchInput.addEventListener("input", updateSearch);
+        for (const btn of document.querySelectorAll("[data-search-sample]")) {
+          btn.addEventListener("click", () => {
+            searchInput.value = btn.getAttribute("data-search-sample");
+            updateSearch();
+          });
+        }
+        updateSearch();
+
+        // --- Live Code Snippet ---
+        const liveCode = document.getElementById("live-code");
+        const fmtEsmBtn = document.getElementById("fmt-esm");
+        const fmtCdnBtn = document.getElementById("fmt-cdn");
+        const copyCodeBtn = document.getElementById("copy-code-btn");
+        const copyCodeLabel = document.getElementById("copy-code-label");
+
+        function appendLine(parent, parts) {
+          for (const [text, cls] of parts) {
+            if (cls) {
+              const span = document.createElement("span");
+              span.className = cls;
+              span.textContent = text;
+              parent.appendChild(span);
+            } else {
+              parent.appendChild(document.createTextNode(text));
+            }
+          }
+          parent.appendChild(document.createTextNode("\n"));
+        }
+
+        function updateSnippet() {
+          if (!liveCode) return;
+          liveCode.replaceChildren();
+          const lines = [];
+          const cdnHeader =
+            '<script src="https://cdn.jsdelivr.net/npm/marathi-transliterate/dist/marathi-transliterate.min.js"><' +
+            "/script>";
+
+          if (activeTabId === "tab-transliterate" && isImeMode) {
+            if (snippetFormat === "esm") {
+              lines.push([["import", "tok-kw"], [" { attachDevanagari } ", ""], ["from", "tok-kw"], [" 'marathi-transliterate';", ""]]);
+              lines.push([]);
+              lines.push([["const", "tok-kw"], [" input = document.querySelector('#my-input');", ""]]);
+              lines.push([["const", "tok-kw"], [" handler = attachDevanagari(input, {", ""]]);
+              lines.push([["  defaultEnabled: true,", ""]]);
+              lines.push([["  enableShortcut: true, ", ""], ["// Ctrl+M / Cmd+M toggle", "tok-com"]]);
+              lines.push([["});", ""]]);
+            } else {
+              lines.push([[cdnHeader, "tok-com"]]);
+              lines.push([["<script>", "tok-kw"]]);
+              lines.push([["  MarathiTransliterate.attachDevanagari(document.querySelector('#my-input'));", ""]]);
+              lines.push([["<" + "/script>", "tok-kw"]]);
+            }
+          } else if (activeTabId === "tab-transliterate") {
+            const raw = trInput.value.trim() || "sakhar";
+            const quoted = JSON.stringify(raw);
+            const result = JSON.stringify(lib.transliterate(raw));
+            const singleWord = !/\s/.test(raw) && /^[a-zA-Z]+$/.test(raw);
+            const fn = singleWord ? "transliterateWord" : "transliterate";
+            if (snippetFormat === "esm") {
+              lines.push([["import", "tok-kw"], [` { ${fn} } `, ""], ["from", "tok-kw"], [" 'marathi-transliterate';", ""]]);
+              lines.push([]);
+              lines.push([[`${fn}(${quoted});`, ""]]);
+              lines.push([[`// → ${result}`, "tok-com"]]);
+            } else {
+              lines.push([[cdnHeader, "tok-com"]]);
+              lines.push([["<script>", "tok-kw"]]);
+              lines.push([[`  MarathiTransliterate.${fn}(${quoted});`, ""]]);
+              lines.push([[`  // → ${result}`, "tok-com"]]);
+              lines.push([["<" + "/script>", "tok-kw"]]);
+            }
+          } else if (activeTabId === "tab-gender") {
+            const raw = genderInput.value.trim() || "sakhar";
+            const info = lib.getGender(raw);
+            const quoted = JSON.stringify(raw);
+            if (snippetFormat === "esm") {
+              lines.push([["import", "tok-kw"], [" { getGender } ", ""], ["from", "tok-kw"], [" 'marathi-transliterate/gender';", ""]]);
+              lines.push([]);
+              lines.push([[`getGender(${quoted});`, ""]]);
+              lines.push([[`// → { gender: ${JSON.stringify(info.gender || "")}, formatted: ${JSON.stringify(info.formatted || "")} }`, "tok-com"]]);
+            } else {
+              lines.push([[cdnHeader, "tok-com"]]);
+              lines.push([["<script>", "tok-kw"]]);
+              lines.push([[`  MarathiTransliterate.getGender(${quoted});`, ""]]);
+              lines.push([[`  // → ${JSON.stringify(info.formatted || "")}`, "tok-com"]]);
+              lines.push([["<" + "/script>", "tok-kw"]]);
+            }
+          } else {
+            const query = searchInput.value.trim() || "soya tel";
+            const quoted = JSON.stringify(query);
+            if (snippetFormat === "esm") {
+              lines.push([["import", "tok-kw"], [" { searchMarathi } ", ""], ["from", "tok-kw"], [" 'marathi-transliterate/search';", ""]]);
+              lines.push([]);
+              lines.push([[`searchMarathi(products, ${quoted}, {`, ""]]);
+              lines.push([["  keys: ['name', 'nameEn']", ""]]);
+              lines.push([["});", ""]]);
+            } else {
+              lines.push([[cdnHeader, "tok-com"]]);
+              lines.push([["<script>", "tok-kw"]]);
+              lines.push([[`  MarathiTransliterate.searchMarathi(products, ${quoted}, { keys: ['name', 'nameEn'] });`, ""]]);
+              lines.push([["<" + "/script>", "tok-kw"]]);
+            }
+          }
+
+          const plainLines = [];
+          for (const parts of lines) {
+            appendLine(liveCode, parts);
+            plainLines.push(parts.map(([t]) => t).join(""));
+          }
+          currentCodeText = plainLines.join("\n");
+        }
+
+        function setSnippetFormat(nextFmt) {
+          snippetFormat = nextFmt;
+          fmtEsmBtn.setAttribute("aria-pressed", String(nextFmt === "esm"));
+          fmtCdnBtn.setAttribute("aria-pressed", String(nextFmt === "cdn"));
+          updateSnippet();
+        }
+
+        fmtEsmBtn.addEventListener("click", () => setSnippetFormat("esm"));
+        fmtCdnBtn.addEventListener("click", () => setSnippetFormat("cdn"));
+        trInput.addEventListener("input", updateSnippet);
+        genderInput.addEventListener("input", updateSnippet);
+        searchInput.addEventListener("input", updateSnippet);
+        for (const btn of document.querySelectorAll("[data-tr-sample], [data-gender-sample], [data-search-sample]")) {
+          btn.addEventListener("click", updateSnippet);
+        }
+
+        copyCodeBtn.addEventListener("click", async () => {
+          if (!currentCodeText) return;
+          try {
+            await navigator.clipboard.writeText(currentCodeText);
+            copyCodeLabel.textContent = "Copied";
+            copyCodeBtn.classList.add("copied");
+          } catch {
+            copyCodeLabel.textContent = "Select code";
+          }
+          clearTimeout(codeCopyTimer);
+          codeCopyTimer = setTimeout(() => {
+            copyCodeLabel.textContent = "Copy";
+            copyCodeBtn.classList.remove("copied");
+          }, 1500);
+        });
+
+        updateSnippet();
+      })();
+    </script>
+  </body>
+</html>

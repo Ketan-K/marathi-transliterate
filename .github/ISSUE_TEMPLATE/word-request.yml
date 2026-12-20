@@ -1,0 +1,55 @@
+name: Marathi Word Request / Fix
+description: Suggest a missing Marathi word, fix an incorrect transliteration, or add regional dialect vocabulary
+title: "[Word]: "
+labels: ["vocabulary", "good first issue"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No coding required! Share the English typing and expected Marathi spelling below.
+        You can submit one word or a small list.
+  - type: input
+    id: english
+    attributes:
+      label: English / Romanized typing
+      description: How people commonly type it (e.g., `sakhar`, `khandeshi`, `thecha`)
+      placeholder: sakhar
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Expected Marathi (Devanagari) output
+      description: Preferred authentic spelling (मराठी शुद्धलेखन)
+      placeholder: साखर
+    validations:
+      required: true
+  - type: input
+    id: current
+    attributes:
+      label: Current output (if fixing a wrong word)
+      description: What `marathi-transliterate` currently outputs
+      placeholder: सखर
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category / Dialect
+      options:
+        - Everyday / General
+        - Grocery / Kirana / Food
+        - Names / Surnames / Honorifics
+        - Brands / FMCG
+        - Khandeshi / Ahirani
+        - Varhadi / Vidarbha
+        - Kokani / Malvani
+        - Marathwada / Western Maharashtra
+        - Business / Trade / Tech
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Alternate spellings or context (optional)
+      description: E.g., alternate Romanized spellings, suggestion ranking, or example sentence
+      placeholder: "Also typed as: saakhar. Used in grocery lists."

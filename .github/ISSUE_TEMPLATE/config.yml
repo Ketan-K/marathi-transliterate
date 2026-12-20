@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Check the Contributing Guide
+    url: https://github.com/Ketan-K/marathi-transliterate/blob/main/CONTRIBUTING.md
+    about: Step-by-step guide to adding Marathi words, fixing gender rules, and running tests.
+  - name: Try the Live Playground
+    url: https://ketan-k.github.io/marathi-transliterate/
+    about: Test transliteration, gender detection, and phonetic search directly in your browser.

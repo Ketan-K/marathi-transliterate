@@ -18,6 +18,7 @@
   },
   "scripts": {
     "build": "node scripts/build.js",
+    "check:dict": "node scripts/check-dict.js",
     "test": "node --test tests/*.test.js",
     "prepublishOnly": "npm run test && npm run build"
   },

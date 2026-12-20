@@ -4,7 +4,12 @@
 > Converts colloquial English typing to authentic Marathi (e.g., `sakhar` &rarr; `साखर`, `kanda` &rarr; `कांदा`, `batata` &rarr; `बटाटा`) with single-step backspace undo and interactive input attachment.
 
 [![npm version](https://img.shields.io/npm/v/marathi-transliterate.svg)](https://www.npmjs.com/package/marathi-transliterate)
+[![npm downloads](https://img.shields.io/npm/dm/marathi-transliterate.svg)](https://www.npmjs.com/package/marathi-transliterate)
+[![CI](https://github.com/Ketan-K/marathi-transliterate/actions/workflows/ci.yml/badge.svg)](https://github.com/Ketan-K/marathi-transliterate/actions/workflows/ci.yml)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/Ketan-K/marathi-transliterate/blob/main/CONTRIBUTING.md)
 [![license](https://img.shields.io/npm/l/marathi-transliterate.svg)](https://github.com/Ketan-K/marathi-transliterate/blob/main/LICENSE)
+
+**[Try the Live Playground](https://ketan-k.github.io/marathi-transliterate/)** · **[Contribute a Word](https://github.com/Ketan-K/marathi-transliterate/issues/new?template=word-request.yml)** · **[Contributing Guide](https://github.com/Ketan-K/marathi-transliterate/blob/main/CONTRIBUTING.md)**
 
 ---
 
@@ -431,6 +436,17 @@ You can use `marathi-transliterate` directly in vanilla HTML via unpkg or jsdeli
   // → ['काजू']
 </script>
 ```
+
+---
+
+## Contributing
+
+Contributions are welcome — **even if you don't write JavaScript!** Everyday Marathi words, regional dialect terms (खानदेशी, अहिराणी, वऱ्हाडी, कोकणी, मालवणी, मराठवाडी), gender corrections, tests, and TypeScript definitions are all great ways to help.
+
+- **[Read `CONTRIBUTING.md`](https://github.com/Ketan-K/marathi-transliterate/blob/main/CONTRIBUTING.md)** — add or fix a Marathi word in 3 steps
+- **[Request or fix a word](https://github.com/Ketan-K/marathi-transliterate/issues/new?template=word-request.yml)** — no coding required
+- **[Report a grammatical gender fix](https://github.com/Ketan-K/marathi-transliterate/issues/new?template=gender-fix.yml)** — pronouns (`तो`/`ती`/`ते`) & opposite-gender pairs
+- **[Browse `good first issue`](https://github.com/Ketan-K/marathi-transliterate/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** — starter tasks ready for PRs
 
 ---
 

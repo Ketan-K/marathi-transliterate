@@ -1,0 +1,39 @@
+name: Grammatical Gender Fix (लिंग व्यवस्था)
+description: Report an incorrect Marathi gender, pronoun (तो/ती/ते), dual-gender word, or opposite-gender pair
+title: "[Gender]: "
+labels: ["linguistics", "good first issue"]
+body:
+  - type: input
+    id: word
+    attributes:
+      label: Marathi word (or Romanized typing)
+      placeholder: कांदा / kanda
+    validations:
+      required: true
+  - type: dropdown
+    id: expected_gender
+    attributes:
+      label: Expected gender
+      options:
+        - पुल्लिंग (तो - Masculine)
+        - स्त्रीलिंग (ती - Feminine)
+        - नपुंसकलिंग (ते - Neuter)
+        - उभयलिंग (तो/ती - Dual / Common)
+    validations:
+      required: true
+  - type: input
+    id: current_gender
+    attributes:
+      label: Current output (optional)
+      placeholder: नपुंसकलिंग (ते)
+  - type: input
+    id: opposite
+    attributes:
+      label: Opposite-gender pair (optional)
+      description: If applicable, e.g. `मालक` ↔ `मालकीण`
+      placeholder: ""
+  - type: textarea
+    id: context
+    attributes:
+      label: Example usage / grammar note
+      placeholder: "E.g., in everyday Marathi we say 'तो कांदा' (masculine)."
