@@ -34,11 +34,12 @@ for (const file of files) {
       const entryMatch = line.match(/^\s*["']([^"']+)["']\s*:\s*([^,\n]+?)\s*,?\s*(?:\/\/.*)?$/);
       if (entryMatch) {
         const [, key, rawValue] = entryMatch;
+        const normalizedValue = rawValue.replace(/^["']|["']$/g, '');
         const lineNumber = i + 1;
 
         if (seen.has(key)) {
           const prev = seen.get(key);
-          const isConflict = prev.value !== rawValue;
+          const isConflict = prev.value !== normalizedValue;
           if (isConflict) totalConflicts++;
           else totalExact++;
 
@@ -47,13 +48,13 @@ for (const file of files) {
             objName,
             key,
             firstLine: prev.line,
-            firstValue: prev.value,
+            firstValue: prev.rawValue,
             dupLine: lineNumber,
             dupValue: rawValue,
             isConflict,
           });
         } else {
-          seen.set(key, { line: lineNumber, value: rawValue });
+          seen.set(key, { line: lineNumber, value: normalizedValue, rawValue });
           totalKeys++;
         }
       }

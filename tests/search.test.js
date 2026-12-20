@@ -237,4 +237,14 @@ test("searchMarathi handles null, empty, mixed types, and objects without keys g
   assert.equal(scoreMarathiMatch("काजू", ""), 0);
   assert.equal(normalizePhonetics(null), "");
   assert.deepEqual(expandSearchVariants(""), []);
+
+  // multiWord: 'all' must NOT falsely match items containing only one word
+  assert.deepEqual(searchMarathi(["काजू", "बदाम", "हळद"], "kaju badam", { multiWord: "all" }), []);
+  assert.deepEqual(searchMarathi(["काजू", "बदाम", "हळद"], "kaju badam", { multiWord: "any" }), [
+    "काजू",
+    "बदाम"
+  ]);
+  assert.deepEqual(searchMarathi(["काजू बदाम मिक्स", "काजू", "बदाम"], "kaju badam", { multiWord: "all" }), [
+    "काजू बदाम मिक्स"
+  ]);
 });

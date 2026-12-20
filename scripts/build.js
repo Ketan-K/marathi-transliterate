@@ -67,6 +67,15 @@ async function runBuild() {
     banner: { js: banner },
   });
 
+  // 5. Minified ESM Gender subpath bundle
+  await build({
+    ...sharedOptions,
+    entryPoints: ['src/gender.js'],
+    outfile: 'dist/gender.min.js',
+    format: 'esm',
+    banner: { js: banner },
+  });
+
   const files = fs.readdirSync('dist').filter(f => !f.endsWith('.map'));
   console.log('✓ Successfully generated bundles in dist/:');
   for (const f of files) {

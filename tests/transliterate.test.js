@@ -969,3 +969,114 @@ test("Handles empty, whitespace, numbers, punctuation, and mixed Marathi/English
   assert.equal(normalizeMarathi(""), "");
 });
 
+test("Transliterates everyday conversational Marathi chat sentences and avoids phonetic glitches", () => {
+  assert.equal(transliterate("Hello ky kartay tumhi"), "हॅलो काय करताय तुम्ही");
+  assert.equal(transliterate("apan kuthe jaych firayala"), "आपण कुठे जायचं फिरायला");
+  assert.equal(transliterate("kasa ahes tu"), "कसा आहेस तू");
+  assert.equal(transliterate("kashi ahes"), "कशी आहेस");
+  assert.equal(transliterate("mi thik ahe"), "मी ठीक आहे");
+  assert.equal(transliterate("jevlas ka"), "जेवलास का");
+  assert.equal(transliterate("jevli ka"), "जेवली का");
+  assert.equal(transliterate("kay challay"), "काय चाल्लंय");
+  assert.equal(transliterate("ky mhantoy"), "काय म्हणतोय");
+  assert.equal(transliterate("ghari kadhi yenar"), "घरी कधी येणार");
+  assert.equal(transliterate("udya bhetuya"), "उद्या भेटूया");
+  assert.equal(transliterate("aaj khup kam ahe"), "आज खूप काम आहे");
+  assert.equal(transliterate("mala vel nahi"), "मला वेळ नाही");
+  assert.equal(transliterate("chal nighuya"), "चल निघूया");
+  assert.equal(transliterate("bara zala"), "बरं झालं");
+  assert.equal(transliterate("kahi problem nahi"), "काही प्रॉब्लेम नाही");
+  assert.equal(transliterate("nahi re baba"), "नाही रे बाबा");
+  assert.equal(transliterate("amhi nighalo"), "आम्ही निघालो");
+  assert.equal(transliterate("mazya sobat ye"), "माझ्या सोबत ये");
+  assert.equal(transliterate("aata kay karaycha"), "आता काय करायचं");
+  assert.equal(transliterate("dhanyawad"), "धन्यवाद");
+  assert.equal(transliterate("kripaya sanga"), "कृपया सांगा");
+
+  // Unlisted words exercise the fixed fallback phonetic rules directly
+  const unlistedGhari = transliterateWord("pariraja");
+  assert.ok(!unlistedGhari.includes("ऋ"), `Did not expect mid-word ऋ in "${unlistedGhari}"`);
+  const unlistedAya = transliterateWord("banayala");
+  assert.ok(!/[a-zA-Z]/.test(unlistedAya), `Did not expect leaked ASCII in "${unlistedAya}"`);
+  const unlistedMha = transliterateWord("mhatara");
+  assert.ok(!unlistedMha.startsWith("ं"), `Did not expect word-initial anusvara in "${unlistedMha}"`);
+});
+
+test("Handles 2nd-person -s verbs, compound postpositions, elongated chat, and Maharashtra cities", () => {
+  // Preserves -स on Marathi 2nd-person verbs instead of stripping as typo
+  assert.equal(transliterateWord("aalas"), "आलास");
+  assert.equal(transliterateWord("rahtos"), "राहतोस");
+  assert.equal(transliterateWord("jatos"), "जातोस");
+  assert.equal(transliterateWord("yetos"), "येतोस");
+  assert.equal(transliterateWord("bhetlas"), "भेटलास");
+  // Kinship fast-typing slips still preserved
+  assert.equal(transliterateWord("bhais"), "भाई");
+  assert.equal(transliterateWord("kakas"), "काका");
+
+  // Compound postpositions (prefix in dictionary)
+  assert.equal(transliterateWord("tuzyasathi"), "तुझ्यासाठी");
+  assert.equal(transliterateWord("mazyakade"), "माझ्याकडे");
+  assert.equal(transliterateWord("tyachyabaddal"), "त्याच्याबद्दल");
+  assert.equal(transliterateWord("punemadhe"), "पुणेमध्ये");
+  assert.equal(transliterateWord("aajpasun"), "आजपासून");
+  assert.equal(transliterateWord("gharparyant"), "घरपर्यंत");
+  assert.equal(getSuggestions("tuzyasathi")[0], "तुझ्यासाठी");
+
+  // Elongated casual chat words
+  assert.equal(transliterateWord("hoooo"), "हो");
+  assert.equal(transliterateWord("nahiiii"), "नाही");
+  assert.equal(transliterateWord("nakkiii"), "नक्की");
+  assert.equal(transliterateWord("plzzz"), "प्लीज");
+  assert.equal(transliterateWord("okkkk"), "ओके");
+  assert.equal(getSuggestions("hoooo")[0], "हो");
+
+  // Full real-world chat sentences
+  assert.equal(transliterate("mi ghari pohochlo"), "मी घरी पोहोचलो");
+  assert.equal(transliterate("tension gheu nako"), "टेन्शन घेऊ नको");
+  assert.equal(transliterate("mi cricket kheltoy"), "मी क्रिकेट खेळतोय");
+  assert.equal(transliterate("mala marathi bolayla avadta"), "मला मराठी बोलायला आवडतं");
+  assert.equal(transliterate("amhi mumbai la jatoy"), "आम्ही मुंबई ला जातोय");
+  assert.equal(transliterate("paus yetoy baher"), "पाऊस येतोय बाहेर");
+  assert.equal(transliterate("mala bhuk lagli"), "मला भूक लागली");
+  assert.equal(transliterate("ekdam zhakas"), "एकदम झक्कास");
+});
+
+test("Guards Object.prototype keys, stays 100% offline, and preserves English days/tech words", () => {
+  // Prototype keys must never return Object/Function or crash getGender
+  for (const key of ["constructor", "__proto__", "toString", "valueOf", "hasOwnProperty"]) {
+    const out = transliterateWord(key);
+    assert.equal(typeof out, "string");
+    assert.ok(out.length > 0);
+  }
+
+  // Must NOT trigger automatic background network calls on unknown words
+  const prevFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  globalThis.fetch = async () => {
+    fetchCalls++;
+    return { ok: false };
+  };
+  try {
+    transliterateWord("xyznonexistentword");
+    getSuggestions("xyznonexistentword");
+    assert.equal(fetchCalls, 0);
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
+
+  // Trailing -s slip must not truncate short English words
+  assert.equal(transliterateWord("yes"), "होय");
+  assert.equal(transliterateWord("has"), "हॅज");
+  assert.equal(transliterateWord("his"), "हिज");
+  assert.equal(transliterateWord("monday"), "सोमवार");
+  assert.equal(transliterateWord("email"), "ईमेल");
+  assert.equal(transliterateWord("bus"), "बस");
+
+  // Non-string inputs must fail safely instead of throwing
+  for (const bad of [123, true, {}, []]) {
+    assert.equal(transliterateWord(bad), "");
+    assert.equal(transliterate(bad), "");
+    assert.deepEqual(getSuggestions(bad), []);
+  }
+});
+

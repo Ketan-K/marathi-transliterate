@@ -47,8 +47,8 @@ In everyday reality, people in Maharashtra type phonetically:
 - `vyapari` &rarr; **व्यापारी**
 
 `marathi-transliterate` is built specifically for modern Marathi phonetic typing:
-- **Zero dependencies**: Pure JavaScript, ~15 KB.
-- **Offline first**: Works 100% offline without requiring internet or API calls.
+- **Zero dependencies**: Pure JavaScript, ~37 KB gzipped (~174 KB minified) with bundled TypeScript types.
+- **Offline first**: Works 100% offline with zero automatic network requests (`fetchOnlineMarathi()` is strictly opt-in).
 - **Framework agnostic**: Works in Plain HTML/JS, Node.js, React, Vue, Svelte, Angular, Electron.
 - **Interactive DOM integration**: Attach directly to any `<input>` or `<textarea>` with Space-to-convert, Backspace-to-undo, and `Ctrl+M` toggle.
 

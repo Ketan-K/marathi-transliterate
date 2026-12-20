@@ -1,19 +1,42 @@
 {
   "name": "marathi-transliterate",
-  "version": "1.9.2",
+  "version": "2.0.0",
   "description": "Zero-dependency, offline-first Marathi / Devanagari phonetic transliteration library. Converts English typing to Marathi (e.g. sakhar -> साखर) seamlessly in plain JS, Node.js, and frontend frameworks.",
   "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
   "main": "src/index.js",
   "module": "src/index.js",
+  "types": "./types/index.d.ts",
   "unpkg": "dist/marathi-transliterate.min.js",
   "jsdelivr": "dist/marathi-transliterate.min.js",
   "exports": {
-    ".": "./src/index.js",
-    "./dom": "./src/dom.js",
-    "./dictionary": "./src/dictionary.js",
-    "./gender": "./src/gender.js",
-    "./ling": "./src/gender.js",
-    "./search": "./src/search.js",
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./dom": {
+      "types": "./types/index.d.ts",
+      "default": "./src/dom.js"
+    },
+    "./dictionary": {
+      "types": "./types/index.d.ts",
+      "default": "./src/dictionary.js"
+    },
+    "./gender": {
+      "types": "./types/index.d.ts",
+      "default": "./src/gender.js"
+    },
+    "./ling": {
+      "types": "./types/index.d.ts",
+      "default": "./src/gender.js"
+    },
+    "./search": {
+      "types": "./types/index.d.ts",
+      "default": "./src/search.js"
+    },
     "./dist/*": "./dist/*"
   },
   "scripts": {
@@ -44,6 +67,7 @@
   "files": [
     "src",
     "dist",
+    "types",
     "README.md",
     "LICENSE"
   ],

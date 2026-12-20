@@ -171,7 +171,9 @@ export function phoneticTransliterateWord(text) {
       if (initialNasal === 'am' || initialNasal === 'an') {
         const charAfter = clean[i + 2];
         const isGeminate = (initialNasal === 'an' && charAfter && charAfter.toLowerCase() === 'n') || (initialNasal === 'am' && charAfter && charAfter.toLowerCase() === 'm');
-        const isFollowedByVowel = (charAfter && /[aeiouA]/i.test(charAfter)) || isGeminate;
+        const isAspirateOrSemi = charAfter && /[hy]/i.test(charAfter);
+        const isWordFinal = !charAfter || !/[a-zA-Z]/.test(charAfter);
+        const isFollowedByVowel = (charAfter && /[aeiouA]/i.test(charAfter)) || isGeminate || isAspirateOrSemi || isWordFinal;
         if (!isFollowedByVowel) {
           res += 'अं';
           i += 2;
@@ -179,6 +181,14 @@ export function phoneticTransliterateWord(text) {
         }
       }
       for (const v of INDEPENDENT_VOWELS) {
+        // ri/ru/R as independent vowel ऋ only applies at word start, never mid-word after a vowel (e.g. ghari -> घरी, not घऋ)
+        if (isAfterVowel && (v.en === "ri" || v.en === "ru" || v.en === "R")) {
+          continue;
+        }
+        // ay before a vowel is consonant य (e.g. ayan), not diphthong ऐ
+        if (v.en === "ay" && clean[i + 2] && /[aeiouA]/i.test(clean[i + 2])) {
+          continue;
+        }
         const sub = clean.substring(i, i + v.en.length);
         const isMatch = v.caseSensitive ? sub === v.en : sub.toLowerCase() === v.en.toLowerCase();
         if (isMatch) {
@@ -207,13 +217,15 @@ export function phoneticTransliterateWord(text) {
         let matchedMatra = false;
 
         // Check 2-letter nasal matras (am, an) representing Marathi Anusvara (ं)
-        // when followed by a consonant or at end of word.
+        // when followed by a consonant (excluding h/y so amhi -> आम्ही, dhanyawad -> धन्यवाद).
         // e.g. 'bandhu' -> 'ब' + 'ं' + 'धु' = 'बंधु', 'sampat' -> 'संपत', 'pankaj' -> 'पंकज'
         const nextTwo = clean.substring(i, i + 2).toLowerCase();
         if (nextTwo === 'am' || nextTwo === 'an') {
           const charAfter = clean[i + 2];
           const isGeminate = (nextTwo === 'an' && charAfter && charAfter.toLowerCase() === 'n') || (nextTwo === 'am' && charAfter && charAfter.toLowerCase() === 'm');
-          const isFollowedByVowel = (charAfter && /[aeiouA]/i.test(charAfter)) || isGeminate;
+          const isAspirateOrSemi = charAfter && /[hy]/i.test(charAfter);
+          const isWordFinal = !charAfter || !/[a-zA-Z]/.test(charAfter);
+          const isFollowedByVowel = (charAfter && /[aeiouA]/i.test(charAfter)) || isGeminate || isAspirateOrSemi || isWordFinal;
           if (!isFollowedByVowel) {
             res += 'ं';
             i += 2;
@@ -223,6 +235,10 @@ export function phoneticTransliterateWord(text) {
 
         if (!matchedMatra) {
           for (const m of MATRAS) {
+          // ay before a vowel (e.g. firayala, kripaya) is inherent a + consonant य, not matra ै
+          if (m.en === "ay" && clean[i + 2] && /[aeiouA]/i.test(clean[i + 2])) {
+            continue;
+          }
           const nextSub = clean.substring(i, i + m.en.length);
           const mCaseSensitive = m.caseSensitive || m.en === "A";
           const mMatch = mCaseSensitive ? nextSub === m.en : nextSub.toLowerCase() === m.en.toLowerCase();
@@ -261,8 +277,9 @@ export function phoneticTransliterateWord(text) {
     }
   }
 
-  // Standard Marathi Shuddhalekhan Rule: nasal conjuncts before consonants become Anusvara
-  res = res.replace(/(?:ङ्|ञ्|ण्(?=[^ण])|न्(?=[^न])|म्(?=[^म]))(?=[क-ह])/g, "ं");
+  // Standard Marathi Shuddhalekhan Rule: nasal conjuncts before stop/fricative consonants become Anusvara.
+  // Keep Marathi aspirated/palatal sonorants (म्ह, न्ह, म्य, न्य, ण्य) and word-initial clusters intact.
+  res = res.replace(/(?<=.)(?:ङ्|ञ्|ण्(?=[^ण])|न्(?=[^न])|म्(?=[^म]))(?=[क-भवशषस])/g, "ं");
 
   return res;
 }

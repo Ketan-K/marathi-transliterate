@@ -6,7 +6,9 @@
 
 import { MARATHI_DICTIONARY } from "./dictionary.js";
 import { phoneticTransliterateWord } from "./phonetics.js";
-import { getCachedWord, fetchOnlineMarathi } from "./cache.js";
+import { getCachedWord } from "./cache.js";
+
+const hasDictKey = (key) => Object.hasOwn(MARATHI_DICTIONARY, key);
 
 /**
  * Extends or overrides the global transliteration dictionary at runtime.
@@ -42,18 +44,24 @@ export function normalizeMarathi(str) {
  * @returns {string} - Marathi Devanagari script e.g. साखर, कांदा, बटाटा
  */
 export function transliterateWord(word) {
-  if (!word) return "";
+  if (typeof word !== "string" || !word) return "";
   const clean = word.toLowerCase().trim();
 
   // 1. Check curated high-accuracy dictionary first
-  if (MARATHI_DICTIONARY[clean]) {
+  if (hasDictKey(clean)) {
     return MARATHI_DICTIONARY[clean];
   }
 
   // 1b. Check trailing "s" fast-typing slip (e.g. bhais -> भाई, bhaus -> भाऊ, kakas -> काका)
-  if (clean.endsWith("s") && clean.length > 2) {
+  // Require base.length >= 3 so common English words (yes, has, his, was, bus) aren't truncated to 2-letter keys.
+  // Preserve grammatical Marathi 2nd-person singular verb suffix "-स" (e.g. aalas -> आलास, rahtos -> राहतोस, jatos -> जातोस).
+  if (clean.endsWith("s") && clean.length > 3) {
     const base = clean.replace(/s+$/, "");
-    if (MARATHI_DICTIONARY[base]) {
+    if (base.length >= 3 && hasDictKey(base)) {
+      const isSecondPersonVerb = /(?:la|to|te|he|lo|li|le)$/.test(base) && !clean.endsWith("ss");
+      if (isSecondPersonVerb) {
+        return MARATHI_DICTIONARY[base] + "स";
+      }
       return MARATHI_DICTIONARY[base];
     }
   }
@@ -123,21 +131,46 @@ export function transliterateWord(word) {
     return transliterateWord(prefix) + "कृष्ण";
   }
 
+  // 1e. Compound Marathi conversational postpositions when the prefix is a known word
+  const POSTPOSITIONS = [
+    ["paryant", "पर्यंत"],
+    ["baddal", "बद्दल"],
+    ["madhun", "मधून"],
+    ["madhe", "मध्ये"],
+    ["pasun", "पासून"],
+    ["sathi", "साठी"],
+    ["kadun", "कडून"],
+    ["kade", "कडे"]
+  ];
+  for (const [suffix, mr] of POSTPOSITIONS) {
+    if (clean.endsWith(suffix) && clean.length > suffix.length + 1) {
+      const prefix = clean.slice(0, -suffix.length);
+      if (hasDictKey(prefix)) {
+        return MARATHI_DICTIONARY[prefix] + mr;
+      }
+    }
+  }
+
+  // 1f. Collapsed elongated chat spellings (e.g. hoooo -> हो, nahiiii -> नाही, nakkiii -> नक्की)
+  if (/([a-z])\1{2,}/.test(clean)) {
+    const collapsedOne = clean.replace(/([a-z])\1{2,}/g, "$1");
+    if (hasDictKey(collapsedOne)) {
+      return MARATHI_DICTIONARY[collapsedOne];
+    }
+    const collapsedTwo = clean.replace(/([a-z])\1{2,}/g, "$1$1");
+    if (hasDictKey(collapsedTwo)) {
+      return MARATHI_DICTIONARY[collapsedTwo];
+    }
+  }
+
   // 2. Check local/memory cache
   const cached = getCachedWord(clean);
   if (cached && cached.length > 0) {
     return cached[0];
   }
 
-  // 3. Algorithmic rule-based phonetic engine
-  const phonetic = phoneticTransliterateWord(word);
-
-  // Background fetch to enrich cache if online (non-blocking)
-  if (typeof fetch !== "undefined") {
-    fetchOnlineMarathi(clean).catch(() => {});
-  }
-
-  return phonetic;
+  // 3. Algorithmic rule-based phonetic engine (100% offline; fetchOnlineMarathi is opt-in)
+  return phoneticTransliterateWord(word);
 }
 
 /**
@@ -147,7 +180,7 @@ export function transliterateWord(word) {
  * @returns {string} - Transliterated text
  */
 export function transliterate(text) {
-  if (!text) return "";
+  if (typeof text !== "string" || !text) return "";
 
   return text.replace(/[a-zA-Z]+/g, match => {
     return transliterateWord(match);
@@ -172,12 +205,12 @@ export const toDevanagari = transliterate;
  */
 function transiterateCompound(prefix, suffix) {
   if (!prefix) return suffix;
-  const p = MARATHI_DICTIONARY[prefix] || phoneticTransliterateWord(prefix);
+  const p = hasDictKey(prefix) ? MARATHI_DICTIONARY[prefix] : phoneticTransliterateWord(prefix);
   return p + suffix;
 }
 
 export function getSuggestions(word, options = {}) {
-  if (!word || !word.trim()) return [];
+  if (typeof word !== "string" || !word.trim()) return [];
   const clean = word.toLowerCase().trim();
   const max = options.maxSuggestions || 5;
   const includeOriginal = options.includeOriginal !== false;
@@ -190,7 +223,7 @@ export function getSuggestions(word, options = {}) {
   };
 
   // 1. Exact match from curated dictionary
-  if (MARATHI_DICTIONARY[clean]) {
+  if (hasDictKey(clean)) {
     add(MARATHI_DICTIONARY[clean]);
   }
 
@@ -323,6 +356,10 @@ export function getSuggestions(word, options = {}) {
   } else if (clean === "vidarbhi") {
     add("विदर्भीय");
   }
+
+  // Ensure compound postpositions, verb -s, and elongated chat words appear as top suggestion in Live IME
+  const smartTop = transliterateWord(word);
+  if (smartTop) add(smartTop);
 
   // 2. Check local/memory cache
   const cached = getCachedWord(clean);
@@ -485,10 +522,11 @@ export function getSuggestions(word, options = {}) {
     if (clean.startsWith("bhau")) {
       add("भाऊ");
     }
-    if (clean.endsWith("s") && clean.length > 2) {
+    if (clean.endsWith("s") && clean.length > 3) {
       const base = clean.replace(/s+$/, "");
-      if (MARATHI_DICTIONARY[base]) {
-        add(MARATHI_DICTIONARY[base]);
+      if (base.length >= 3 && hasDictKey(base)) {
+        const isSecondPersonVerb = /(?:la|to|te|he|lo|li|le)$/.test(base) && !clean.endsWith("ss");
+        add(isSecondPersonVerb ? MARATHI_DICTIONARY[base] + "स" : MARATHI_DICTIONARY[base]);
       }
     }
     if (clean.endsWith("saheb") && clean.length > 5) {
@@ -535,16 +573,11 @@ export function getSuggestions(word, options = {}) {
     }
   }
 
-  // Background fetch to enrich cache if online (non-blocking)
-  if (typeof fetch !== "undefined" && !getCachedWord(clean)) {
-    fetchOnlineMarathi(clean).catch(() => {});
-  }
-
   // 5. Prefix matches from dictionary (if clean.length >= 2)
   if (clean.length >= 2 && suggestions.length < max) {
-    for (const [key, val] of Object.entries(MARATHI_DICTIONARY)) {
-      if (key.startsWith(clean) && key !== clean) {
-        add(val);
+    for (const key in MARATHI_DICTIONARY) {
+      if (Object.hasOwn(MARATHI_DICTIONARY, key) && key.startsWith(clean) && key !== clean) {
+        add(MARATHI_DICTIONARY[key]);
         if (suggestions.length >= max) break;
       }
     }

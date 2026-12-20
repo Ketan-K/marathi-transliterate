@@ -192,4 +192,11 @@ test("Every opposite gender pair has a valid inverse and empty inputs fail grace
   assert.equal(getOppositeGender("साखर"), null);
   assert.equal(changeGender("साखर"), "साखर");
   assert.equal(changeGender("मुलगा"), "मुलगी");
+
+  // Prototype keys must never throw TypeError
+  for (const key of ["constructor", "__proto__", "toString", "valueOf"]) {
+    const res = getGender(key);
+    assert.equal(typeof res.gender, "string");
+    assert.equal(typeof res.formatted, "string");
+  }
 });

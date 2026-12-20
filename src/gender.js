@@ -595,11 +595,13 @@ export function getGender(word) {
     : clean;
 
   // 1. Direct match in dictionary
-  if (MARATHI_GENDER_DICTIONARY[devanagari]) {
+  if (Object.hasOwn(MARATHI_GENDER_DICTIONARY, devanagari)) {
     const gender = MARATHI_GENDER_DICTIONARY[devanagari];
     const isDual = gender === GENDERS.UBHAYLINGA;
     const pronoun = isDual ? "तो/ती" : PRONOUNS[gender];
-    const oppositeGender = OPPOSITE_GENDER_PAIRS[devanagari] || null;
+    const oppositeGender = Object.hasOwn(OPPOSITE_GENDER_PAIRS, devanagari)
+      ? OPPOSITE_GENDER_PAIRS[devanagari]
+      : null;
     const genderKey = isDual
       ? GENDER_KEYS.COMMON
       : gender === GENDERS.PULLINGA
@@ -623,10 +625,12 @@ export function getGender(word) {
   }
 
   // 2. Check opposite gender pairs table
-  if (OPPOSITE_GENDER_PAIRS[devanagari]) {
+  if (Object.hasOwn(OPPOSITE_GENDER_PAIRS, devanagari)) {
     const opp = OPPOSITE_GENDER_PAIRS[devanagari];
     // If opposite exists in dictionary, invert it!
-    const oppGender = MARATHI_GENDER_DICTIONARY[opp];
+    const oppGender = Object.hasOwn(MARATHI_GENDER_DICTIONARY, opp)
+      ? MARATHI_GENDER_DICTIONARY[opp]
+      : undefined;
     let gender = GENDERS.PULLINGA;
     if (oppGender === GENDERS.PULLINGA) gender = GENDERS.STREELINGA;
     else if (oppGender === GENDERS.STREELINGA) gender = GENDERS.PULLINGA;

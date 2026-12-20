@@ -228,8 +228,12 @@ export function matchMarathi(target, query, options = {}) {
     return false;
   };
 
-  // If the query as a whole matches target directly
-  if (matchSingleToken(rawQuery)) {
+  // Single-token query or exact full-phrase match (avoid short-circuiting multiWord: 'all'
+  // when primaryTranslit.includes(rawTarget) matches a subset of the query words)
+  if (queryTokens.length === 1) {
+    return matchSingleToken(rawQuery);
+  }
+  if (rawTarget.includes(rawQuery)) {
     return true;
   }
 
