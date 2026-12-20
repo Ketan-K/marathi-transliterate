@@ -7,6 +7,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/marathi-transliterate.svg)](https://www.npmjs.com/package/marathi-transliterate)
 [![CI](https://github.com/Ketan-K/marathi-transliterate/actions/workflows/ci.yml/badge.svg)](https://github.com/Ketan-K/marathi-transliterate/actions/workflows/ci.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/Ketan-K/marathi-transliterate/blob/main/CONTRIBUTING.md)
+[![Sponsor](https://img.shields.io/badge/Sponsor-Ketan--K-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Ketan-K)
 [![license](https://img.shields.io/npm/l/marathi-transliterate.svg)](https://github.com/Ketan-K/marathi-transliterate/blob/main/LICENSE)
 
 **[Try the Live Playground](https://ketan-k.github.io/marathi-transliterate/)** · **[Contribute a Word](https://github.com/Ketan-K/marathi-transliterate/issues/new?template=word-request.yml)** · **[Contributing Guide](https://github.com/Ketan-K/marathi-transliterate/blob/main/CONTRIBUTING.md)**
@@ -447,6 +448,12 @@ Contributions are welcome — **even if you don't write JavaScript!** Everyday M
 - **[Request or fix a word](https://github.com/Ketan-K/marathi-transliterate/issues/new?template=word-request.yml)** — no coding required
 - **[Report a grammatical gender fix](https://github.com/Ketan-K/marathi-transliterate/issues/new?template=gender-fix.yml)** — pronouns (`तो`/`ती`/`ते`) & opposite-gender pairs
 - **[Browse `good first issue`](https://github.com/Ketan-K/marathi-transliterate/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** — starter tasks ready for PRs
+
+---
+
+## Support
+
+If `marathi-transliterate` saves you time in your app, business, or billing software, consider supporting its ongoing maintenance via [GitHub Sponsors](https://github.com/sponsors/Ketan-K).
 
 ---
 
